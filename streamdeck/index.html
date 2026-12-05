@@ -221,6 +221,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;f
 .usage b{color:var(--ink)}
 #pPin{font-size:30px;letter-spacing:.35em;text-align:center;font-variant-numeric:tabular-nums}
 #dText{min-height:150px;font-size:18px}
+.wakev{position:fixed;right:0;bottom:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));z-index:100;display:flex;align-items:center;gap:12px;
   max-width:calc(100vw - 32px);padding:10px 12px 10px 16px;border-radius:12px;background:#f2f3f5;color:#111;font-size:14px;font-weight:600;
   box-shadow:0 12px 30px #0009;opacity:0;transform:translate(-50%,16px);transition:opacity .2s,transform .2s;pointer-events:none}
@@ -1009,7 +1010,7 @@ function defaults() {
   const open = (label, target, icon = 'app', color = T) => K(label, icon, color, { type: 'pc_open', target, name: label });
   const keys = (label, combo, icon) => K(label, icon, T, { type: 'pc_keys', keys: combo });
   const media = (label, key, icon, n = 1) => K(label, icon, T, { type: 'pc_media', key, n });
-  return { v: 2, cols: 5, rows: 3, demo: true, haptics: true, wake: false, rotate: true, strip: true, saved: 0, obs: { host: 'localhost', port: 4455, password: '', auto: true },
+  return { v: 2, mig: MIG, cols: 5, rows: 3, demo: true, haptics: true, wake: true, rotate: true, strip: true, saved: 0, obs: { host: 'localhost', port: 4455, password: '', auto: true },
     pages: [
       { name: '자주 쓰는 곳', keys: [
         K('', 'clock', T, { type: 'clock', fmt: '12' }, { span: 2 }), null,
@@ -1019,7 +1020,7 @@ function defaults() {
         open('Claude', 'find:Claude'),
         open('ChatGPT', 'find:ChatGPT'),
         open('카카오톡', 'find:카카오톡|KakaoTalk'),
-        open('인터넷', 'find:Chrome|Edge|Whale'),
+        open('Gemini', 'https://gemini.google.com'),
         open('YouTube', 'https://www.youtube.com'),
         media('소리 줄이기', 'volume_down', 'vol-down', 2),
         media('소리 키우기', 'volume_up', 'vol-up', 2),
@@ -1099,7 +1100,21 @@ function normalize(c) {
         color: safeColor(k.color), img: typeof k.img === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,/.test(k.img) ? k.img : undefined,
         count: Number(k.count) || 0, until: Math.max(0, Number(k.until) || 0), span: k.span === 2 ? 2 : 1, action: cleanAction(k.action) } : null) })) };
   if (!out.pages.length) throw E('페이지가 하나도 없어요');
-  return out;
+  return migrate(out, Math.max(0, Math.round(+c.mig) || 0));
+}
+/* changes to the starting layout, applied once to layouts saved before them */
+const MIG = 1;
+function migrate(c, from) {
+  if (from < 1) {
+    // the home page's 인터넷 key became Gemini, and this screen stays on by default
+    for (const p of c.pages) for (const k of p.keys)
+      if (k?.label === '인터넷' && k.action.type === 'pc_open' && k.action.target === 'find:Chrome|Edge|Whale') {
+        k.label = 'Gemini'; Object.assign(k.action, { target: 'https://gemini.google.com', name: 'Gemini' });
+      }
+    c.wake = true;
+  }
+  c.mig = MIG;
+  return c;
 }
 function load() { try { const s = store?.getItem(KEY); if (s) return [normalize(JSON.parse(s)), false] } catch {} return [defaults(), true] }
 function persist() { if (!store) return; try { store.setItem(KEY, JSON.stringify(cfg)) } catch { toast('이 브라우저에 저장할 공간이 부족해요. 키 이미지를 줄이거나 빼 주세요.') } }
@@ -1631,7 +1646,6 @@ function fillConn() {
 function fillSettings() {
   $('#oHost').value = cfg.obs.host; $('#oPort').value = cfg.obs.port; $('#oPass').value = cfg.obs.password; $('#oAuto').checked = cfg.obs.auto;
   $('#gCols').value = cfg.cols; $('#gRows').value = cfg.rows; $('#gHap').checked = cfg.haptics; $('#gRot').checked = cfg.rotate; $('#gWake').checked = cfg.wake; $('#gStrip').checked = cfg.strip;
-  $('#gWake').disabled = !('wakeLock' in navigator);
   $('#httpsNote').hidden = location.protocol !== 'https:';
   fillPc(); fillConn(); renderPages(); renderSounds();
 }
@@ -1669,7 +1683,7 @@ $('#gRows').onchange = e => { snapshot(); cfg.rows = +e.target.value; save(); re
 $('#gStrip').onchange = e => { cfg.strip = e.target.checked; save(); renderStrip() };
 $('#gHap').onchange = e => { cfg.haptics = e.target.checked; save() };
 $('#gRot').onchange = e => { cfg.rotate = e.target.checked; save(); layout() };
-$('#gWake').onchange = e => { cfg.wake = e.target.checked; save(); cfg.wake ? wake() : (wl?.release(), wl = null) };
+$('#gWake').onchange = e => { cfg.wake = e.target.checked; save(); cfg.wake ? wake() : unwake() };
 $('#pAdd').onclick = () => { snapshot(); cfg.pages.push({ name: `페이지 ${cfg.pages.length + 1}`, keys: [] }); save(); renderPages(); renderPager() };
 function addPages(name, keys) {
   if (st.status !== 'on') return toast('먼저 OBS에 연결하세요');
@@ -1796,8 +1810,44 @@ function toast(msg, act) {
   toastEl.replaceChildren(...[h('span', {}, msg), act && h('button', { type: 'button', onclick: () => { toastEl.classList.remove('show'); act.fn() } }, act.label)].filter(Boolean));
   toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), act ? 6000 : 3600);
 }
-let wl = null;
-async function wake() { if (!cfg.wake || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return; try { wl = await navigator.wakeLock.request('screen') } catch {} }
+/* ---------- keep this screen on ----------
+   The Wake Lock API exists only on https and localhost, but phones open the deck from the PC
+   over plain http. There a tiny hidden video does the job: Chrome and Firefox keep the screen
+   on while a camera-style stream plays, Safari while a video with a sound track plays
+   unmuted and not set to loop (the clip's sound is silence). */
+const WAKE_CLIP = [['video/mp4; codecs="avc1.42E01E, mp4a.40.2"', 'data:video/mp4;base64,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'],
+  ['video/webm; codecs="vp8, opus"', 'data:video/webm;base64,GkXfo59ChoEBQveBAULygQRC84EIQoKEd2VibUKHgQRChYECGFOAZwEAAAAAAArAEU2bdLpNu4tTq4QVSalmU6yBoU27i1OrhBZUrmtTrIHYTbuMU6uEElTDZ1OsggGETbuMU6uEHFO7a1Osggqq7AEAAAAAAABZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAVSalmsirXsYMPQkBNgI1MYXZmNjAuMTYuMTAwV0GNTGF2ZjYwLjE2LjEwMESJiECngAAAAAAAFlSua0CmrgEAAAAAAAA414EBc8WI522SiHZtTeqcgQAitZyDdW5kiIEAhoVWX1ZQOIOBASPjg4QO5rKA4ImwgSC6gSCagQKuAQAAAAAAAFzXgQJzxYjGFX8bB3B2rJyBACK1nIN1bmSIgQCGhkFfT1BVU1aqg2MuoFa7hATEtACDgQLhkZ+BAbWIQOdwAAAAAABiZIEQY6KTT3B1c0hlYWQBATgBgLsAAAAAABJUw2dA1nNzoGPAgGfImkWjh0VOQ09ERVJEh41MYXZmNjAuMTYuMTAwc3PWY8CLY8WI522SiHZtTepnyKFFo4dFTkNPREVSRIeUTGF2YzYwLjMxLjEwMiBsaWJ2cHhnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAzLjAwMDAwMDAwMABzc9djwItjxYjGFX8bB3B2rGfIokWjh0VOQ09ERVJEh5VMYXZjNjAuMzEuMTAyIGxpYm9wdXNnyKFFo4hEVVJBVElPTkSHkzAwOjAwOjAzLjAwODAwMDAwMAAfQ7Z1SETngQCji4IAAIAIC+Y7I6tgo6SBAACAMAIAnQEqIAAgAABHCIWFiIWEiAICAAeQ88nA/v+rUICjioIAFYAICKyzDsajioIAKYAICKyzDsajioIAPYAICKyzDsajioIAUYAICKyzDsajioIAZYAICKyzDsajioIAeYAICKyzDsajioIAjYAICKyzDsajioIAoYAICKyzDsajioIAtYAICKyzDsajioIAyYAICKyzDsajioIA3YAICKyzDsajioIA8YAICKyzDsajlYEA+gCxAQABEBAAGAAYWC/0AAhwAKOKggEFgAgIrLMOxqOKggEZgAgIrLMOxqOKggEtgAgIrLMOxqOKggFBgAgIrLMOxqOKggFVgAgIrLMOxqOKggFpgAgIrLMOxqOKggF9gAgIrLMOxqOKggGRgAgIrLMOxqOKggGlgAgIrLMOxqOKggG5gAgIrLMOxqOKggHNgAgIrLMOxqOKggHhgAgIrLMOxqOKggH1gAgIrLMOxqOVgQH0ALEBAAEQEAAYABhYL/QACHAAo4qCAgmACAissw7Go4qCAh2ACAissw7Go4qCAjGACAissw7Go4qCAkWACAissw7Go4qCAlmACAissw7Go4qCAm2ACAissw7Go4qCAoGACAissw7Go4qCApWACAissw7Go4qCAqmACAissw7Go4qCAr2ACAissw7Go4qCAtGACAissw7Go4qCAuWACAissw7Go5WBAu4AsQEAARAQABgAGFgv9AAIcACjioIC+YAICKyzDsajioIDDYAICKyzDsajioIDIYAICKyzDsajioIDNYAICKyzDsajioIDSYAICKyzDsajioIDXYAICKyzDsajioIDcYAICKyzDsajioIDhYAICKyzDsajioIDmYAICKyzDsajioIDrYAICKyzDsajioIDwYAICKyzDsajioID1YAICKyzDsajioID6YAICKyzDsajlYED6ACxAQABEBAAGAAYWC/0AAhwAKOKggP9gAgIrLMOxqOKggQRgAgIrLMOxqOKggQlgAgIrLMOxqOKggQ5gAgIrLMOxqOKggRNgAgIrLMOxqOKggRhgAgIrLMOxqOKggR1gAgIrLMOxqOKggSJgAgIrLMOxqOKggSdgAgIrLMOxqOKggSxgAgIrLMOxqOKggTFgAgIrLMOxqOKggTZgAgIrLMOxqOVgQTiALEBAAEQEAAYABhYL/QACHAAo4qCBO2ACAissw7Go4qCBQGACAissw7Go4qCBRWACAissw7Go4qCBSmACAissw7Go4qCBT2ACAissw7Go4qCBVGACAissw7Go4qCBWWACAissw7Go4qCBXmACAissw7Go4qCBY2ACAissw7Go4qCBaGACAissw7Go4qCBbWACAissw7Go4qCBcmACAissw7Go4qCBd2ACAissw7Go5WBBdwAsQEAARAQABgAGFgv9AAIcACjioIF8YAICKyzDsajioIGBYAICKyzDsajioIGGYAICKyzDsajioIGLYAICKyzDsajioIGQYAICKyzDsajioIGVYAICKyzDsajioIGaYAICKyzDsajioIGfYAICKyzDsajioIGkYAICKyzDsajioIGpYAICKyzDsajioIGuYAICKyzDsajioIGzYAICKyzDsajlYEG1gCxAQABEBAUYABhYL/QACHAAKOKggbhgAgIrLMOxqOKggb1gAgIrLMOxqOKggcJgAgIrLMOxqOKggcdgAgIrLMOxqOKggcxgAgIrLMOxqOKggdFgAgIrLMOxqOKggdZgAgIrLMOxqOKggdtgAgIrLMOxqOKggeBgAgIrLMOxqOKggeVgAgIrLMOxqOKggepgAgIrLMOxqOKgge9gAgIrLMOxqOKggfRgAgIrLMOxqOVgQfQALEBAAEQEAAYABhYL/QACHAAo4qCB+WACAissw7Go4qCB/mACAissw7Go4qCCA2ACAissw7Go4qCCCGACAissw7Go4qCCDWACAissw7Go4qCCEmACAissw7Go4qCCF2ACAissw7Go4qCCHGACAissw7Go4qCCIWACAissw7Go4qCCJmACAissw7Go4qCCK2ACAissw7Go4qCCMGACAissw7Go5WBCMoAsQEAARAQABgAGFgv9AAIcACjioII1YAICKyzDsajioII6YAICKyzDsajioII/YAICKyzDsajioIJEYAICKyzDsajioIJJYAICKyzDsajioIJOYAICKyzDsajioIJTYAICKyzDsajioIJYYAICKyzDsajioIJdYAICKyzDsajioIJiYAICKyzDsajioIJnYAICKyzDsajioIJsYAICKyzDsajioIJxYAICKyzDsajlYEJxACxAQABEBAAGAAYWC/0AAhwAKOKggnZgAgIrLMOxqOKggntgAgIrLMOxqOKggoBgAgIrLMOxqOKggoVgAgIrLMOxqOKggopgAgIrLMOxqOKggo9gAgIrLMOxqOKggpRgAgIrLMOxqOKggplgAgIrLMOxqOKggp5gAgIrLMOxqOKggqNgAgIrLMOxqOKggqhgAgIrLMOxqOKggq1gAgIrLMOxqOVgQq+ALEBAAEQEAAYABhYL/QACHAAo4qCCsmACAissw7Go4qCCt2ACAissw7Go4qCCvGACAissw7Go4qCCwWACAissw7Go4qCCxmACAissw7Go4qCCy2ACAissw7Go4qCC0GACAissw7Go4qCC1WACAissw7Go4qCC2mACAissw7Go4qCC32ACAissw7Go4qCC5GACAissw7Go4qCC6WACAissw7GoJOhioILuQAICKyzDsZ1ooQAzf5gHFO7a5G7j7OBALeK94EB8YICYPCBEA==']];
+const WEBKIT = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform)) || (/Safari\//.test(navigator.userAgent) && !/Chrom|Android|Edg|OPR|Firefox/.test(navigator.userAgent));
+const videoMode = () => !WEBKIT && typeof HTMLCanvasElement.prototype.captureStream === 'function' ? 'stream' : 'clip';
+let wl = null, wlDenied = false, wv = null, wDraw = null, wT = 0;
+function wakeVideo(mode) {
+  if (wv) return wv;
+  wv = document.createElement('video');
+  for (const a of ['playsinline', 'webkit-playsinline', 'disableremoteplayback']) wv.setAttribute(a, '');
+  wv.setAttribute('x-webkit-airplay', 'deny'); wv.setAttribute('aria-hidden', 'true'); wv.className = 'wakev';
+  if (mode === 'stream') {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 2;
+    const g = cv.getContext('2d'); let on = 0;
+    wDraw = () => { g.fillStyle = (on ^= 1) ? '#000' : '#010101'; g.fillRect(0, 0, 2, 2) };  // a changing frame keeps the stream flowing
+    wDraw(); wv.muted = true; wv.srcObject = cv.captureStream(1);
+  } else {
+    for (const [type, src] of WAKE_CLIP) wv.append(Object.assign(document.createElement('source'), { type, src }));
+    wv.addEventListener('timeupdate', () => { if (wv.currentTime > 1.5) wv.currentTime = .2 });
+    wv.addEventListener('ended', () => { wv.currentTime = 0; if (cfg.wake) wv.play().catch(() => {}) });
+  }
+  document.body.append(wv);
+  return wv;
+}
+const awake = () => (!!wl && !wl.released) || (!!wv && !wv.paused);
+async function wake() {
+  if (!cfg.wake || document.visibilityState !== 'visible' || awake()) return;
+  if ('wakeLock' in navigator && !wlDenied) { try { wl = await navigator.wakeLock.request('screen'); return } catch { wlDenied = true } }
+  const v = wakeVideo(videoMode());
+  if (wDraw && !wT) wT = setInterval(wDraw, 1000);
+  try { await v.play() } catch {}  // most phones need a tap first; the listeners below try again then
+}
+function unwake() { wl?.release().catch(() => {}); wl = null; wv?.pause(); clearInterval(wT); wT = 0 }
+for (const t of ['pointerup', 'touchend', 'click', 'keydown']) document.addEventListener(t, () => { if (cfg.wake && !awake()) wake() }, true);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   wake(); conn?.retry();
