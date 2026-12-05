@@ -1,0 +1,2 @@
+# Windows batch files keep CRLF line endings and their Korean (CP949) text as-is
+*.bat -text

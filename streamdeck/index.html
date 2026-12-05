@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0c0f">
+<meta name="theme-color" content="#0a0b0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,17 +14,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&display=swap">
 <style>
-/* VOICE   a tool pressed mid-broadcast: short labels, instant feedback, nothing decorative
-   IDEA    the page is the macro pad itself, a graphite faceplate holding backlit LCD keys
-   PICTURE the key grid, sized to fill the screen, sitting in its plate with a long soft shadow
-   COLOUR  graphite plate, key colours chosen per key, one tally red for on-air states
-   TYPE    IBM Plex Sans KR semibold on keys, tabular figures for clocks and counts */
-:root{color-scheme:dark;--bg:#0b0c0f;--ink:#eef0f3;--ink2:#9aa2ae;--line:#2a2e36;--field:#0f1115;--sheet:#15171c;
-  --tally:#ff3b30;--ok:#30d158;--wait:#ffb340;--focus:#64b5ff;--s:96px;--gap:12px}
+/* VOICE   a remote for the PC on the desk: short labels, instant feedback, nothing decorative
+   IDEA    a tablet launcher: dark tiles that fill the screen, real app icons, live PC numbers above
+   PICTURE the tile grid filling the screen, PC numbers in a thin strip above it
+   COLOUR  near-black ground, graphite tiles, colour only where a tile asks for it; red tally, green ok
+   TYPE    IBM Plex Sans KR semibold, tabular figures for clocks, timers and percentages */
+:root{color-scheme:dark;--bg:#0a0b0d;--ink:#f2f3f5;--ink2:#9aa1ac;--line:#262a31;--field:#0f1115;--sheet:#15171b;--tile:#1c1f26;
+  --tally:#ff453a;--ok:#32d74b;--wait:#ffb340;--focus:#64b5ff;--w:120px;--h:110px;--s:110px;--gap:10px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg) radial-gradient(130% 90% at 50% -10%,#1d2027 0%,var(--bg) 62%) no-repeat;color:var(--ink);
+body{margin:0;background:var(--bg);color:var(--ink);
   font:15px/1.45 "IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
   overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -35,86 +35,124 @@ button{cursor:pointer}
 
 .app{height:100vh;height:100dvh;display:flex;flex-direction:column;
   padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.bar{display:flex;align-items:center;gap:6px;padding:6px 8px;min-height:56px}
-.pager{display:flex;align-items:center;flex:1}
-#pname{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
-#pnum{color:var(--ink2);font-size:13px;padding:0 4px;white-space:nowrap}
-.tools{display:flex;align-items:center;gap:2px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 12px 4px}
+.tabs{flex:1 1 240px;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;height:40px;padding:0 16px;border:0;border-radius:12px;background:transparent;color:var(--ink2);font-weight:600;font-size:15px;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab[aria-current]{background:#ffffff1a;color:var(--ink)}
+.tab.add{color:var(--focus)}
+.editnote{display:none;color:var(--ink2);font-size:13px;white-space:nowrap}
+.tools{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}
 .ib{display:inline-grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:12px;background:transparent;color:var(--ink)}
 .ib:hover{background:#ffffff10}
 .ib:disabled{opacity:.3;cursor:default}
 .ib .ico{width:22px;height:22px}
-.pill{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;margin-right:4px;border-radius:999px;border:1px solid var(--line);background:#ffffff08;font-size:13px;font-weight:600;white-space:nowrap}
+.tb{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:40px;padding:0 14px;border:0;border-radius:12px;background:#ffffff12;font-weight:600;font-size:14px;white-space:nowrap}
+.tb:hover{background:#ffffff1c}
+.tb .ico{width:19px;height:19px;flex:none}
+.pill{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#ffffff08;font-size:13px;font-weight:600;white-space:nowrap}
 .pill i{width:8px;height:8px;border-radius:50%;background:#6b7280;flex:none}
 .pill[data-s=on] i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
 .pill[data-s=demo] i{background:var(--wait)}
 .pill[data-s=connecting] i{background:var(--wait);animation:blink 1s infinite}
 .pill[data-s=error] i{background:var(--tally)}
-.pill .short{display:none}
-.editnote{display:none;color:var(--ink2);font-size:13px;white-space:nowrap}
 #doneB{display:none;height:40px;padding:0 18px;border:0;border-radius:10px;background:#f2f3f5;color:#111;font-weight:700}
 body.editing #doneB{display:inline-block}
-body.editing #editB,body.editing #statB,body.editing #fsB{display:none}
-@media (min-width:720px){body.editing .editnote{display:block}}
-@media (max-width:480px){.pill .long{display:none}.pill .short{display:inline}.pill{padding:0 10px}#fsB{display:none}}
+body.editing .tools>:not(#doneB){display:none!important}
+@media (min-width:900px){body.editing .editnote{display:block}}
+@media (max-width:860px){.tb>span{display:none}.tb{width:44px;padding:0}}
+@media (max-width:640px){.tabs{order:2;flex-basis:100%}.bar{padding:6px 8px 2px}.tools{width:100%;margin-left:0}#statB{margin-right:auto}#fsB{display:none}.pill{padding:0 11px}}
+
+.strip{display:flex;gap:8px;padding:4px 12px 6px;overflow-x:auto;scrollbar-width:none;flex:none}
+.strip::-webkit-scrollbar{display:none}
+.wc{flex:1 1 0;min-width:132px;max-width:360px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;column-gap:8px;padding:7px 12px 8px;border-radius:12px;background:#ffffff0b}
+.wc b{font-size:12px;color:var(--ink2);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wc .v{font-size:15px;font-weight:700}
+.wc .bar2{grid-column:1/-1;height:4px;margin-top:6px;border-radius:2px;background:#ffffff17;overflow:hidden}
+.wc .bar2 i{display:block;height:100%;border-radius:2px;transition:width .6s}
+.wc small{grid-column:1/-1;min-height:1.3em;margin-top:4px;font-size:11px;line-height:1.3;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-height:520px){.strip{display:none}}
 
 #stage{flex:1;position:relative;display:grid;place-items:center;overflow:hidden;touch-action:none}
-#plate{padding:calc(var(--gap)*1.25);border-radius:calc(var(--s)*.3);background:linear-gradient(180deg,#20232a,#121419);
-  box-shadow:inset 0 1px 0 #ffffff14,inset 0 -1px 0 #00000080,0 0 0 1px #000,0 40px 80px -30px #000}
-#grid{display:grid;grid-template-columns:repeat(var(--cols,5),var(--s));grid-auto-rows:var(--s);gap:var(--gap)}
-.key{position:relative;display:block;width:var(--s);height:var(--s);padding:0;border:0;border-radius:calc(var(--s)*.17);background:#050607;
-  box-shadow:inset 0 0 0 1px #2c3039,0 2px 0 #000;transition:transform .09s ease;outline-offset:3px;color:var(--fg,#fff)}
-.face{position:absolute;inset:calc(var(--s)*.05);border-radius:calc(var(--s)*.12);overflow:hidden;pointer-events:none;
-  background:linear-gradient(180deg,#ffffff26,#ffffff00 46%,#00000033),var(--c,#16181d);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--s)*.035);padding:calc(var(--s)*.06)}
-.key.empty .face{background:#0e1013;box-shadow:inset 0 0 0 1px #1d2026}
-.face .ico{width:calc(var(--s)*.36);height:calc(var(--s)*.36);flex:none}
-.face .txt{font-size:calc(var(--s)*.3);line-height:1;font-weight:700;white-space:nowrap}
-.face .txt.long{font-size:calc(var(--s)*.21)}
-.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.lbl{font-size:max(11px,calc(var(--s)*.13));font-weight:600;line-height:1.15;text-align:center;max-width:100%;overflow:hidden;
+#grid{display:grid;grid-template-columns:repeat(var(--cols,5),var(--w));grid-auto-rows:var(--h);gap:var(--gap)}
+.key{--kw:var(--w);position:relative;display:block;width:100%;height:100%;padding:0;border:0;border-radius:clamp(10px,calc(var(--s)*.15),22px);
+  background:none;color:var(--fg,#fff);text-align:left;transition:transform .09s ease;outline-offset:3px}
+.key.w2{--kw:calc(var(--w)*2 + var(--gap));grid-column:span 2}
+.face{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:3px;
+  padding:clamp(8px,calc(var(--s)*.11),20px);background:linear-gradient(180deg,#ffffff10,#ffffff00 42%),var(--c,var(--tile));box-shadow:inset 0 1px 0 #ffffff14}
+.key:hover .face{filter:brightness(1.07)}
+.key.empty .face{background:#ffffff05;box-shadow:inset 0 0 0 1px #ffffff0d}
+.ic{position:relative;flex:none;display:grid;place-items:center;width:clamp(26px,calc(var(--s)*.34),66px);height:clamp(26px,calc(var(--s)*.34),66px)}
+.ic>.ico{width:88%;height:88%}
+.ic>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none;opacity:0;transition:opacity .15s}
+.ic.img.ld>img{opacity:1}
+.ic.img.ld>.ico,.ic.img.nf>img{display:none}
+.ic .txt{font-size:clamp(20px,calc(var(--s)*.29),56px);line-height:1;font-weight:700;white-space:nowrap}
+.ic .txt.long{font-size:clamp(15px,calc(var(--s)*.2),40px)}
+.ic.t{width:auto;height:auto;place-items:start}
+.ic.t .txt{font-size:clamp(18px,calc(var(--s)*.26),50px)}
+.lbl{margin-top:auto;font-size:clamp(12px,calc(var(--s)*.13),22px);font-weight:600;line-height:1.2;max-width:100%;overflow:hidden;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all;overflow-wrap:anywhere}
-.sub{font-size:max(10px,calc(var(--s)*.1));font-weight:700;line-height:1;padding:.3em .6em;border-radius:999px;background:#00000059;white-space:nowrap;font-variant-numeric:tabular-nums}
-.sub:empty{display:none}
-.face.ws .ico{width:calc(var(--s)*.27);height:calc(var(--s)*.27)}
-.face.ws .lbl{-webkit-line-clamp:1}
-.face.pic{justify-content:flex-end;padding:0}
-.face.pic .lbl{position:relative;width:100%;max-width:none;padding:14% 6% 7%;background:linear-gradient(#0000,#000b);color:#fff}
-.face.pic .sub{position:absolute;top:6%;right:6%}
-.key.press{transform:scale(.93)}
+.sub{font-size:clamp(10px,calc(var(--s)*.095),16px);font-weight:700;line-height:1;padding:.35em .6em;border-radius:999px;background:#00000059;white-space:nowrap;
+  font-variant-numeric:tabular-nums;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.bdg{position:absolute;top:clamp(8px,calc(var(--s)*.1),18px);right:clamp(8px,calc(var(--s)*.1),18px);font-size:clamp(10px,calc(var(--s)*.085),14px);font-weight:700;line-height:1;
+  padding:.32em .5em;border-radius:.45em;background:#ffffff1f;opacity:.85}
+.face.pic{padding:0;justify-content:flex-end}
+.face.pic>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.face.pic .lbl{position:relative;width:100%;max-width:none;padding:16% 10% 9%;background:linear-gradient(#0000,#000b);color:#fff}
+.face.pic .sub{position:absolute;top:8%;left:8%}
+.key.press{transform:scale(.95)}
 .key.hit .face::after{content:"";position:absolute;inset:0;background:#fff;animation:hit .3s forwards}
-.key.on .face{box-shadow:inset 0 0 0 calc(var(--s)*.035) var(--tally),0 0 calc(var(--s)*.16) #ff3b3070}
-.key.act .face{box-shadow:inset 0 0 0 calc(var(--s)*.035) #fff}
+.key.on .face{box-shadow:inset 0 0 0 calc(var(--s)*.035) var(--tally),0 0 calc(var(--s)*.18) #ff453a66}
+.key.act .face{box-shadow:inset 0 0 0 calc(var(--s)*.03) #fff}
 .key.live .face{--c:#c4161c;animation:pulse 1.8s ease-in-out infinite}
 .key.live .sub{background:#fff;color:#c4161c}
 .key.warn .face{--c:#3d1215;color:#ffb4ae}
 .key.warn .sub{background:var(--tally);color:#fff}
 .key.dim .face,.key.nc .face{filter:saturate(.35) brightness(.6)}
-.key.nc::before{content:"";position:absolute;z-index:1;top:calc(var(--s)*.11);right:calc(var(--s)*.11);width:calc(var(--s)*.07);height:calc(var(--s)*.07);border-radius:50%;background:#8b929d}
+.key.nc::before{content:"";position:absolute;z-index:1;bottom:calc(var(--s)*.12);right:calc(var(--s)*.12);width:calc(var(--s)*.07);height:calc(var(--s)*.07);border-radius:50%;background:#8b929d}
 .key.err{animation:shake .32s}
-body.editing .key:not(.pv)::after{content:"";position:absolute;inset:-4px;border:2px dashed #ffffff3d;border-radius:calc(var(--s)*.2);pointer-events:none}
-body.editing .key.empty:not(.pv) .face::before{content:"+";font-size:calc(var(--s)*.42);font-weight:300;color:#ffffff4d}
+body.editing .key:not(.pv)::after{content:"";position:absolute;inset:-4px;border:2px dashed #ffffff3d;border-radius:calc(var(--s)*.18);pointer-events:none}
+body.editing .key.empty:not(.pv) .face::before{content:"+";margin:auto;font-size:calc(var(--s)*.4);font-weight:300;line-height:1;color:#ffffff4d}
 .key.lift{opacity:.25}
 body.editing .key.over::after{border:2px solid var(--focus)}
-.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;box-shadow:0 24px 48px #000c}
-#dots{display:flex;justify-content:center;padding:0 0 8px}
-#dots button{width:30px;height:26px;border:0;background:none;display:grid;place-items:center}
-#dots i{width:7px;height:7px;border-radius:4px;background:#ffffff40;transition:width .2s}
-#dots [aria-current] i{width:20px;background:#fff}
-@media (max-height:480px){#dots{display:none}.bar{min-height:48px;padding-block:2px}}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;filter:drop-shadow(0 24px 30px #000c)}
+
+/* clock */
+.face.clock{justify-content:center;align-items:center;gap:calc(var(--s)*.07)}
+.flip{display:flex;align-items:center;font-size:min(calc(var(--h)*.4),calc(var(--kw)*.21));font-weight:700;line-height:1;perspective:6em}
+.flip b{position:relative;display:grid;place-items:center;width:.66em;height:1.2em;margin:0 .025em;border-radius:.1em;
+  background:linear-gradient(180deg,#30343d 0 50%,#272a32 50%);box-shadow:0 .05em .1em #0009;color:#f5f6f8}
+.flip b::after{content:"";position:absolute;left:0;right:0;top:50%;height:max(1px,.025em);background:#000a}
+.flip i{font-style:normal;padding:0 .05em .08em;opacity:.65}
+.flip b.f{animation:flip .5s ease-out}
+.cd{font-size:clamp(11px,calc(var(--s)*.11),18px);font-weight:600;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* AI usage */
+.face.ai{gap:1px}
+.aih{display:flex;align-items:center;gap:.4em;max-width:100%;font-size:clamp(12px,calc(var(--s)*.12),20px);font-weight:700;white-space:nowrap;overflow:hidden}
+.aih .ic{width:1.35em;height:1.35em}
+.aih .ic .txt{font-size:1.1em}
+.big{font-size:clamp(20px,calc(var(--s)*.27),48px);font-weight:700;line-height:1.05;letter-spacing:-.01em;white-space:nowrap}
+.big.t{font-size:clamp(14px,calc(var(--s)*.16),28px)}
+.meter{width:100%;height:clamp(4px,calc(var(--s)*.04),7px);border-radius:99px;background:#ffffff2e;overflow:hidden;flex:none}
+.meter i{display:block;height:100%;border-radius:inherit;background:currentColor}
+.al{font-size:clamp(10px,calc(var(--s)*.095),15px);line-height:1.25;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+
 @keyframes hit{from{opacity:.4}to{opacity:0}}
 @keyframes pulse{50%{filter:brightness(1.3)}}
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @keyframes blink{50%{opacity:.3}}
+@keyframes flip{from{transform:rotateX(-75deg);filter:brightness(1.6)}to{transform:none}}
 
-dialog{width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:18px;
+dialog{width:min(580px,calc(100vw - 20px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:18px;
   background:var(--sheet);color:var(--ink);box-shadow:0 30px 80px #000c;-webkit-user-select:text;user-select:text}
 dialog::backdrop{background:#000000b3}
 .sheet{display:flex;flex-direction:column;max-height:calc(100dvh - 26px)}
 .dh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 4px 20px}
 .dh h2{font-size:18px;margin:0}
 .dbody{padding:0 20px 18px;overflow:auto;overscroll-behavior:contain}
-.df{display:flex;gap:8px;align-items:center;padding:12px 20px;border-top:1px solid var(--line)}
+.df{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 20px;border-top:1px solid var(--line)}
 .sp{flex:1}
 section{padding:14px 0;border-top:1px solid var(--line)}
 section:first-child{border-top:0}
@@ -129,31 +167,42 @@ input[type=range]{width:100%;height:44px;accent-color:#fff}
 input[type=color]{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px}
 .chk{display:flex;align-items:center;gap:10px;min-height:44px}
-.chk input{width:20px;height:20px;accent-color:#fff}
+.chk input{width:20px;height:20px;flex:none;accent-color:#fff}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #343a46;background:#20242c;font-weight:600;font-size:15px}
 .btn:hover{background:#262b34}
 .btn.pri{background:#f2f3f5;color:#111;border-color:#f2f3f5}
 .btn.danger{color:#ff7b72;border-color:#4a2522;background:#251615}
+.btn .ico{width:18px;height:18px}
 .msg{font-size:13px;margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#ffffff0a;color:var(--ink2)}
 .msg[data-s=on]{color:#7ee2a0}.msg[data-s=error]{color:#ff8a80}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid #343a46;background:#1b1e25;font-size:14px}
 .chip[aria-pressed=true]{background:#f2f3f5;color:#111}
 .edtop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;padding-top:6px}
-.pv{--s:104px}
+.pvbox{display:grid;place-items:center}
+.pv{--w:112px;--h:104px;--s:104px;--gap:8px;width:var(--kw);height:var(--h)}
+@media (max-width:540px){.edtop{grid-template-columns:minmax(0,1fr)}.pvbox{justify-items:start}}
 .edtop .fld{margin:6px 0}
 fieldset{border:0;padding:0;margin:14px 0 0}
 legend{font-size:13px;color:var(--ink2);font-weight:600;padding:0;margin-bottom:6px}
 .icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px}
-.ipick{height:44px;border-radius:10px;border:1px solid transparent;background:#1b1e25;display:grid;place-items:center}
+.ipick{height:44px;border-radius:10px;border:1px solid transparent;background:#1b1e25;display:grid;place-items:center;font-size:22px;line-height:1}
 .ipick .ico{width:22px;height:22px}
+.ipick.auto{grid-column:span 2;font-size:13px;font-weight:700}
 .ipick[aria-pressed=true]{border-color:var(--focus);background:#1d3049}
+.emojis{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;margin-top:8px}
 .swatches{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .sw{width:44px;height:44px;border-radius:50%;border:4px solid var(--sheet);box-shadow:0 0 0 1px #3a404c}
 .sw[aria-pressed=true]{box-shadow:0 0 0 2px #fff}
 .picrow{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}
 .picrow .fld{margin:0;flex:1 1 140px}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;max-height:248px;overflow:auto;overscroll-behavior:contain}
+.appb{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid #2f3440;background:#1b1e25;text-align:left;font-size:14px}
+.appb .ic{width:26px;height:26px}
+.appb>.ico{width:22px;height:22px;flex:none}
+.appb span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appb[aria-pressed=true]{border-color:var(--focus);background:#1d3049}
 .steps{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
 .step{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#101216}
 .stephd{display:flex;align-items:center;gap:4px}
@@ -169,34 +218,37 @@ legend{font-size:13px;color:var(--ink2);font-weight:600;padding:0;margin-bottom:
 details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
 .usage{margin:0;padding-left:18px;color:var(--ink2);font-size:13px}
 .usage li{margin:3px 0}
+.usage b{color:var(--ink)}
+#pPin{font-size:30px;letter-spacing:.35em;text-align:center;font-variant-numeric:tabular-nums}
+#dText{min-height:150px;font-size:18px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));z-index:100;display:flex;align-items:center;gap:12px;
   max-width:calc(100vw - 32px);padding:10px 12px 10px 16px;border-radius:12px;background:#f2f3f5;color:#111;font-size:14px;font-weight:600;
   box-shadow:0 12px 30px #0009;opacity:0;transform:translate(-50%,16px);transition:opacity .2s,transform .2s;pointer-events:none}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #toast button{flex:none;min-height:36px;padding:0 12px;border:0;border-radius:8px;background:#111;color:#fff;font-weight:700}
-@media (max-width:420px){.dbody{padding:0 14px 16px}.df{padding:10px 14px}.dh{padding-left:14px}.pv{--s:88px}}
+@media (max-width:420px){.dbody{padding:0 14px 16px}.df{padding:10px 14px}.dh{padding-left:14px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="bar">
-    <div class="pager">
-      <button class="ib" id="prevP" type="button" aria-label="이전 페이지" data-ico="prev"></button>
-      <span id="pname"></span><span id="pnum" class="num"></span>
-      <button class="ib" id="nextP" type="button" aria-label="다음 페이지" data-ico="next"></button>
-    </div>
+    <nav class="tabs" id="tabs" aria-label="페이지"></nav>
     <span class="editnote">편집 중 · 키를 눌러 바꾸고, 끌어서 자리를 옮겨요</span>
     <div class="tools">
-      <button class="pill" id="statB" type="button"><i></i><span class="long"></span><span class="short"></span></button>
+      <button class="pill" id="statB" type="button"><i></i><span></span></button>
+      <button class="pill" id="obsB" type="button" hidden><i></i><span>OBS</span></button>
+      <button class="tb" id="dictB" type="button" data-tico="mic" aria-label="받아쓰기: PC로 글 보내기" title="받아쓰기"><span>받아쓰기</span></button>
+      <button class="tb" id="photoB" type="button" data-tico="image" aria-label="PC로 사진 보내기" title="PC로 사진"><span>PC로 사진</span></button>
+      <input type="file" id="photoF" accept="image/*" multiple hidden>
       <button class="ib" id="editB" type="button" aria-pressed="false" aria-label="키 편집" title="키 편집" data-ico="pencil"></button>
       <button class="ib" id="fsB" type="button" aria-label="전체 화면" title="전체 화면" data-ico="expand"></button>
       <button class="ib" id="setB" type="button" aria-label="설정" title="설정" data-ico="sliders"></button>
       <button id="doneB" type="button">완료</button>
     </div>
   </header>
-  <main id="stage"><div id="plate"><div id="grid"></div></div></main>
-  <nav id="dots" aria-label="페이지"></nav>
+  <div class="strip" id="strip" aria-label="PC 상태" hidden></div>
+  <main id="stage"><div id="grid"></div></main>
 </div>
 
 <dialog id="ed" aria-labelledby="edT">
@@ -204,17 +256,21 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;f
     <div class="dh"><h2 id="edT">키 편집</h2><button class="ib" type="button" data-close aria-label="닫기" data-ico="close"></button></div>
     <div class="dbody">
       <div class="edtop">
-        <div id="pv"></div>
+        <div class="pvbox" id="pv"></div>
         <div>
           <div class="fld"><label for="eLabel">이름</label><input id="eLabel" maxlength="40" autocomplete="off" placeholder="키에 보일 글자"></div>
-          <div class="fld"><label for="eType">동작</label><select id="eType"></select></div>
+          <div class="row2">
+            <div class="fld"><label for="eType">동작</label><select id="eType"></select></div>
+            <div class="fld"><label for="eSpan">넓이</label><select id="eSpan"><option value="1">1칸</option><option value="2">2칸</option></select></div>
+          </div>
         </div>
       </div>
       <div id="eFields"></div>
       <fieldset><legend>아이콘</legend>
         <div class="icons" id="eIcons"></div>
+        <div class="emojis" id="eEmoji"></div>
         <div class="picrow">
-          <div class="fld"><label for="eText">아이콘 대신 글자</label><input id="eText" maxlength="4" autocomplete="off" placeholder="예: A, 1, ★"></div>
+          <div class="fld"><label for="eText">아이콘 대신 글자·이모지</label><input id="eText" maxlength="8" autocomplete="off" placeholder="예: A, 1, 🎬"></div>
           <button class="btn" type="button" id="eImgB">이미지 넣기</button>
           <button class="btn" type="button" id="eImgX">이미지 빼기</button>
           <input type="file" id="eImg" accept="image/*" hidden>
@@ -238,31 +294,36 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;f
         <h3>사용법</h3>
         <ul class="usage">
           <li>키를 누르면 실행돼요. 길게 누르면 그 키를 바로 고칠 수 있어요.</li>
-          <li>옆으로 밀거나 ← → 키로 페이지를 넘겨요. PC에서는 숫자 1~9로 키를 눌러요.</li>
+          <li>위쪽 탭을 누르거나 옆으로 밀어서 페이지를 바꿔요.</li>
+          <li><b>PC</b> 표시가 있는 키는 PC에서 열리고, <b>↗</b> 표시가 있는 키는 이 기기에서 열려요.</li>
           <li>연필 버튼으로 편집 모드를 켜면 키를 끌어서 자리를 바꿀 수 있어요.</li>
         </ul>
       </section>
       <section>
-        <h3>OBS 연결</h3>
-        <p class="hint">OBS 28 이상에서 도구 → WebSocket 서버 설정 → ‘WebSocket 서버 사용’을 켜고, ‘연결 정보 표시’에 나오는 IP·포트·비밀번호를 적으세요. 이 기기가 OBS를 켠 PC라면 주소는 localhost예요.</p>
-        <div class="row2">
-          <div class="fld"><label for="oHost">주소</label><input id="oHost" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="localhost 또는 192.168.0.10"></div>
-          <div class="fld"><label for="oPort">포트</label><input id="oPort" inputmode="numeric" autocomplete="off" placeholder="4455"></div>
+        <h3>PC 도우미</h3>
+        <p class="msg" id="pcMsg" role="status"></p>
+        <div class="btns">
+          <button class="btn pri" type="button" id="pcPin">PIN으로 연결</button>
+          <button class="btn" type="button" id="pcRetry">다시 찾기</button>
+          <button class="btn" type="button" id="pcForget">이 기기 연결 해제</button>
         </div>
-        <div class="fld"><label for="oPass">비밀번호</label><input id="oPass" type="password" autocomplete="off" placeholder="인증을 껐다면 비워 두세요"></div>
-        <label class="chk"><input type="checkbox" id="oAuto"> 화면을 열 때 자동으로 연결</label>
-        <label class="chk"><input type="checkbox" id="oDemo"> 데모 모드 (OBS 없이 가상으로 체험)</label>
-        <div class="btns"><button class="btn pri" type="button" id="oConn">연결</button></div>
-        <p class="msg" id="oMsg" role="status"></p>
-        <p class="hint" id="httpsNote" hidden>지금 이 화면은 https 주소로 열려 있어서, 브라우저가 PC의 OBS로 가는 연결(ws://)을 막을 수 있어요. 막히면 streamdeck/index.html 파일을 PC에서 직접 열거나, PC에서 띄운 http 주소로 여세요.</p>
+        <details id="pcHow"><summary>PC 도우미 켜는 법</summary>
+          <ol class="usage">
+            <li>Windows PC에서 streamdeck 폴더의 <b>start-pc.bat</b>을 더블클릭해요. Python이 없으면 알아서 설치해요.</li>
+            <li>까만 창에 나온 <b>태블릿에서 열 주소</b>(예: http://192.168.0.10:8765)를 이 기기의 브라우저로 열어요.</li>
+            <li>창에 나온 <b>연결 PIN</b> 6자리를 넣으면 끝이에요. 태블릿과 PC는 같은 와이파이에 있어야 해요.</li>
+            <li>Windows 방화벽 창이 뜨면 ‘개인 네트워크’에 허용해 주세요.</li>
+          </ol>
+        </details>
       </section>
       <section>
-        <h3>키 배열</h3>
+        <h3>화면</h3>
         <div class="row2" style="grid-template-columns:1fr 1fr">
           <div class="fld"><label for="gCols">가로 칸</label><select id="gCols"></select></div>
           <div class="fld"><label for="gRows">세로 칸</label><select id="gRows"></select></div>
         </div>
         <p class="hint">칸을 줄여도 키는 지워지지 않고, 다시 늘리면 돌아와요.</p>
+        <label class="chk"><input type="checkbox" id="gStrip"> 위쪽에 CPU · RAM · Claude 사용량 보이기</label>
         <label class="chk"><input type="checkbox" id="gRot"> 폰을 세로로 들면 배열도 세로로 돌리기</label>
         <label class="chk"><input type="checkbox" id="gHap"> 누를 때 진동 (지원하는 폰만)</label>
         <label class="chk"><input type="checkbox" id="gWake"> 이 화면이 꺼지지 않게 하기</label>
@@ -271,6 +332,20 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;f
         <h3>페이지</h3>
         <ol class="plist" id="pList"></ol>
         <button class="btn" type="button" id="pAdd">페이지 추가</button>
+      </section>
+      <section>
+        <h3>OBS 연결 (방송용)</h3>
+        <p class="hint">OBS 28 이상에서 도구 → WebSocket 서버 설정 → ‘WebSocket 서버 사용’을 켜고, ‘연결 정보 표시’에 나오는 IP·포트·비밀번호를 적으세요. OBS를 켠 PC가 PC 도우미와 같은 PC라면 주소는 그 PC의 IP예요.</p>
+        <div class="row2">
+          <div class="fld"><label for="oHost">주소</label><input id="oHost" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="localhost 또는 192.168.0.10"></div>
+          <div class="fld"><label for="oPort">포트</label><input id="oPort" inputmode="numeric" autocomplete="off" placeholder="4455"></div>
+        </div>
+        <div class="fld"><label for="oPass">비밀번호</label><input id="oPass" type="password" autocomplete="off" placeholder="인증을 껐다면 비워 두세요"></div>
+        <label class="chk"><input type="checkbox" id="oAuto"> 화면을 열 때 자동으로 연결</label>
+        <label class="chk"><input type="checkbox" id="oDemo"> OBS 데모 (OBS 없이 가상으로 체험)</label>
+        <div class="btns"><button class="btn pri" type="button" id="oConn">연결</button></div>
+        <p class="msg" id="oMsg" role="status"></p>
+        <p class="hint" id="httpsNote" hidden>지금 이 화면은 https 주소로 열려 있어서, 브라우저가 PC의 OBS로 가는 연결(ws://)을 막을 수 있어요. 막히면 PC 도우미 주소(http://…:8765)로 여세요.</p>
       </section>
       <section>
         <h3>OBS에서 키 자동 만들기</h3>
@@ -286,7 +361,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;f
       </section>
       <section>
         <h3>백업</h3>
-        <p class="hint">키 배치를 다른 기기로 옮길 때 써요. 비밀번호와 올린 효과음 파일은 백업에 들어가지 않아요.</p>
+        <p class="hint">PC 도우미에 연결되어 있으면 키 배치가 PC에도 저장돼서, 다른 태블릿·폰에서 열어도 같은 배치가 나와요. 직접 옮길 때는 아래를 쓰세요. 비밀번호와 올린 효과음 파일은 백업에 들어가지 않아요.</p>
         <div class="btns">
           <button class="btn" type="button" id="bCopy">설정 복사</button>
           <button class="btn" type="button" id="bSave">파일로 저장</button>
@@ -303,12 +378,41 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;f
   </div>
 </dialog>
 
+<dialog id="pd" aria-labelledby="pdT">
+  <form class="sheet" id="pdF">
+    <div class="dh"><h2 id="pdT">PC와 연결</h2><button class="ib" type="button" data-close aria-label="닫기" data-ico="close"></button></div>
+    <div class="dbody">
+      <p class="hint"><span id="pName">PC</span> 도우미 창에 나온 <b>연결 PIN</b> 6자리를 넣어 주세요. 한 번 연결하면 이 기기는 다음부터 저절로 연결돼요.</p>
+      <div class="fld"><label for="pPin">PIN</label><input id="pPin" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000"></div>
+      <p class="msg" id="pMsg" role="status" hidden></p>
+    </div>
+    <div class="df"><span class="sp"></span><button class="btn" type="button" data-close>나중에</button><button class="btn pri" type="submit">연결</button></div>
+  </form>
+</dialog>
+
+<dialog id="dd" aria-labelledby="ddT">
+  <div class="sheet">
+    <div class="dh"><h2 id="ddT">받아쓰기 · PC로 글 보내기</h2><button class="ib" type="button" data-close aria-label="닫기" data-ico="close"></button></div>
+    <div class="dbody">
+      <p class="hint" id="dHint">키보드의 마이크 버튼을 누르고 말하면 글자로 바뀌어요. 다 되면 ‘PC로 보내기’를 누르세요. PC에서 커서가 있는 곳에 입력돼요.</p>
+      <textarea id="dText" rows="6" aria-label="보낼 글" placeholder="여기에 말하거나 적으세요"></textarea>
+      <label class="chk"><input type="checkbox" id="dClear" checked> 보낸 뒤 글 지우기</label>
+    </div>
+    <div class="df">
+      <button class="btn" type="button" id="dMic" hidden></button><span class="sp"></span>
+      <button class="btn" type="button" id="dSend">PC로 보내기</button>
+      <button class="btn pri" type="button" id="dEnter">보내고 엔터</button>
+    </div>
+  </div>
+</dialog>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 {
 'use strict';
 const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -327,9 +431,36 @@ function h(tag, props, ...kids) {
   if (val !== undefined) el.value = val;
   return el;
 }
+const KEY = 'web-streamdeck.v2';
+const store = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage } catch { return null } })();
+const root = document.documentElement, stage = $('#stage'), grid = $('#grid'), strip = $('#strip');
+const ed = $('#ed'), sd = $('#sd'), pd = $('#pd'), dd = $('#dd'), toastEl = $('#toast');
 
 /* ---------- icons ---------- */
 const ICONS = {
+  window: ['앱', '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M3 9h18M6.5 6.8h.01M9.5 6.8h.01"/>'],
+  globe: ['웹', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>'],
+  folder: ['폴더', '<path d="M3 6.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
+  gear: ['설정', '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2.5V5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'],
+  sparkle: ['AI', '<path d="M12 3.5l1.8 5.2a2 2 0 0 0 1.3 1.3l5.2 1.8-5.2 1.8a2 2 0 0 0-1.3 1.3L12 20.1l-1.8-5.2a2 2 0 0 0-1.3-1.3L3.7 11.8l5.2-1.8a2 2 0 0 0 1.3-1.3z"/>'],
+  clock: ['시계', '<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>'],
+  cpu: ['CPU', '<rect x="6" y="6" width="12" height="12" rx="2"/><rect x="9.5" y="9.5" width="5" height="5" rx=".5"/><path d="M9 2.5V6M15 2.5V6M9 18v3.5M15 18v3.5M2.5 9H6M2.5 15H6M18 9h3.5M18 15h3.5"/>'],
+  lock: ['잠금', '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2"/>'],
+  image: ['사진', '<rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M20.5 16l-5-5L6 19.5"/>'],
+  type: ['글 입력', '<path d="M5 7V5h14v2M12 5v14M9 19h6"/>'],
+  'vol-up': ['소리 크게', '<path d="M3.5 9.5H7l4.5-4v13L7 14.5H3.5z"/><path d="M15 12h6M18 9v6"/>'],
+  'vol-down': ['소리 작게', '<path d="M3.5 9.5H7l4.5-4v13L7 14.5H3.5z"/><path d="M15 12h6"/>'],
+  'skip-prev': ['이전 곡', '<path d="M19 5.5L9.5 12l9.5 6.5z"/><path d="M5.5 5.5v13"/>'],
+  'skip-next': ['다음 곡', '<path d="M5 5.5l9.5 6.5L5 18.5z"/><path d="M18.5 5.5v13"/>'],
+  activity: ['작업 관리자', '<path d="M3 12h4l2.5-6.5 5 13 2.5-6.5h4"/>'],
+  undo: ['되돌리기', '<path d="M9 14.5L4 9.5l5-5"/><path d="M4 9.5h10a6 6 0 0 1 0 12h-3"/>'],
+  clipboard: ['붙여넣기', '<rect x="5" y="4.5" width="14" height="17" rx="2"/><path d="M9 4.5V3h6v1.5M9 11h6M9 15h4"/>'],
+  crop: ['캡처', '<path d="M6.5 2.5v14a1 1 0 0 0 1 1h14"/><path d="M2.5 6.5h14a1 1 0 0 1 1 1v14"/>'],
+  swap: ['창 전환', '<path d="M4 8.5h15.5M15.5 4.5l4 4-4 4M20 15.5H4.5M8.5 11.5l-4 4 4 4"/>'],
+  refresh: ['새로 고침', '<path d="M20 11.5A8 8 0 0 0 5.6 7"/><path d="M4.5 3.5V8H9"/><path d="M4 12.5A8 8 0 0 0 18.4 17"/><path d="M19.5 20.5V16H15"/>'],
+  mail: ['메일', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/>'],
+  download: ['저장', '<path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 20h15"/>'],
+  note: ['메모', '<path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5M9 12.5h7M9 16.5h5"/>'],
   scene: ['화면', '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],
   camera: ['카메라', '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/>'],
   share: ['화면 공유', '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 13V7.5M9.5 10l2.5-2.5 2.5 2.5M8 20h8"/>'],
@@ -370,7 +501,6 @@ const ICONS = {
   keyboard: ['단축키', '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>'],
   code: ['코드', '<path d="M8.5 7l-5 5 5 5M15.5 7l5 5-5 5"/>'],
   stack: ['여러 동작', '<rect x="3" y="3" width="13" height="13" rx="2"/><path d="M20 8v10a2 2 0 0 1-2 2H8"/>'],
-  folder: ['폴더', '<path d="M3 6.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
   next: ['다음', '<path d="M9 5l7 7-7 7"/>'],
   prev: ['이전', '<path d="M15 5l-7 7 7 7"/>'],
 };
@@ -384,10 +514,11 @@ const UIC = {
 };
 const svgOf = n => { const p = ICONS[n]?.[1] ?? UIC[n]; return p ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>` : '' };
 const svgEl = n => { const t = document.createElement('template'); t.innerHTML = svgOf(n); return t.content.firstChild };
-const iconHTML = n => ICONS[n] ? svgOf(n) : n ? `<span class="txt">${esc(String(n).replace(/^txt:/, ''))}</span>` : '';
-const COLORS = ['#2a2f37', '#d92d2d', '#e8701a', '#d9a21b', '#1f9d55', '#0f8b8d', '#2563eb', '#4f46e5', '#8b3fd9', '#d6337f', '#8a5a35', '#e9ecef'];
+const COLORS = ['#1c1f26', '#d92d2d', '#e8701a', '#d9a21b', '#1f9d55', '#0f8b8d', '#2563eb', '#4f46e5', '#8b3fd9', '#d6337f', '#8a5a35', '#e9ecef'];
+const EMOJI = ['🎬', '📺', '🎵', '🎮', '💬', '📞', '📝', '📁', '📅', '🛒', '🏠', '⭐', '🔥', '💡', '☀️', '✅'];
 const safeColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : COLORS[0];
 const fgOf = c => { const n = parseInt(safeColor(c).slice(1), 16), l = (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; return l > .62 ? '#111' : '#fff' };
+const hostOf = t => { try { const u = new URL(t); return /^https?:$/.test(u.protocol) ? u.hostname.replace(/^www\./, '') : '' } catch { return '' } };
 
 /* ---------- sounds (synthesised, played on this device) ---------- */
 let AC = null, NB = null;
@@ -444,7 +575,6 @@ const idb = (() => {
   const tx = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction('sounds', mode), r = fn(t.objectStore('sounds')); t.oncomplete = () => res(r.result); t.onerror = () => rej(t.error) }));
   return { all: () => tx('readonly', s => s.getAll()), put: v => tx('readwrite', s => s.put(v)), del: id => tx('readwrite', s => s.delete(id)) };
 })();
-
 /* ---------- SHA-256 + OBS auth (works without crypto.subtle, e.g. on plain http) ---------- */
 const sha256 = (() => {
   const K = [], H = [];
@@ -580,9 +710,135 @@ function fakeObs() {
   api.call = async (t, d = {}) => { await sleep(15); if (api.status !== 'on') throw E('연결되어 있지 않아요'); const f = R[t]; if (!f) throw E(`데모 모드에서는 ‘${t}’ 요청을 흉내 내지 않아요`); return f(d) || {} };
   return api;
 }
+/* ---------- PC helper (pc-agent.py serves this page and does the work on the PC) ---------- */
+const PCK = KEY + '.pc';
+const pcSt = { status: 'checking', name: '', fake: false, claudeAvail: false, stats: null, claude: null, apps: null };
+let pcTok = store?.getItem(PCK) || '', iconV = 0, iconTries = 0, iconT = 0, claudeT = 0, checking = null, pushT = 0;
+const DEMO_APPS = ['Claude', 'ChatGPT', 'Google Chrome', 'Microsoft Edge', '카카오톡', '메모장', '계산기', '파일 탐색기', '캡처 도구', 'Notion', 'Slack', 'Visual Studio Code', 'OBS Studio', 'Excel', 'PowerPoint', 'Zoom']
+  .map(name => ({ name, id: 'demo.' + name }));
+const DEMO_CLAUDE = { five_hour: { pct: 71, resets_at: new Date(Date.now() + 4 * 60e3 + 20e3).toISOString() }, seven_day: { pct: 15, resets_at: new Date(Date.now() + 4 * 86400e3 + 10 * 3600e3).toISOString() } };
+const iconUrl = t => `/api/icon?target=${encodeURIComponent(t)}&t=${encodeURIComponent(pcTok)}&v=${iconV}`;
+const LOST = 'PC 도우미에 연결할 수 없어요. PC에서 도우미 창이 켜져 있는지, 같은 와이파이인지 확인하세요.';
+
+async function pcFetch(path, { method = 'GET', body, raw = false, headers = {}, timeout = 15000 } = {}) {
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeout);
+  let r;
+  try {
+    r = await fetch('/api/' + path, { method, cache: 'no-store', signal: ctl.signal,
+      headers: { 'X-Deck-Token': pcTok, ...(!raw && body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...headers },
+      body: body === undefined ? undefined : raw ? body : JSON.stringify(body) });
+  } catch { pcLost(); throw E(LOST) }
+  finally { clearTimeout(tm) }
+  let d = null; try { d = await r.json() } catch {}
+  if (r.status === 401 && d?.app === 'streamdeck-pc') { setPc('pin'); throw E('PC와 다시 연결해야 해요. PIN을 넣어 주세요.') }
+  if (!r.ok) throw E(d?.error || `PC 도우미가 요청을 처리하지 못했어요 (${r.status})`);
+  return d;
+}
+async function pcHello() {
+  if (!/^https?:$/.test(location.protocol)) return 'none';
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 5000);
+  try {
+    const r = await fetch('/api/hello', { headers: { 'X-Deck-Token': pcTok }, cache: 'no-store', signal: ctl.signal });
+    let d = null; try { d = await r.json() } catch {}
+    if (d?.app !== 'streamdeck-pc') return 'none';
+    pcSt.name = d.name || pcSt.name;
+    if (r.status === 401) return 'pin';
+    if (!r.ok) return 'unreach';
+    pcSt.fake = !!d.fake; pcSt.claudeAvail = !!d.claude;
+    return 'on';
+  } catch { return 'unreach' }
+  finally { clearTimeout(tm) }
+}
+function pcCheck() {
+  return checking ||= (async () => {
+    const r = await pcHello(), seen = store?.getItem(KEY + '.agent');
+    if (r === 'on' || r === 'pin') try { store?.setItem(KEY + '.agent', '1') } catch {}
+    if (r === 'on') {
+      const was = pcSt.status; setPc('on');
+      if (was !== 'on') { iconV++; iconTries = 0; pcSt.apps = null; pcStats(); pcClaude(true); pullLayout() }
+    } else if (r === 'pin') setPc('pin');
+    else if (r === 'unreach' && (seen || pcSt.status === 'on' || pcSt.status === 'lost')) setPc('lost');
+    else setPc('demo');
+  })().finally(() => { checking = null });
+}
+function setPc(s) {
+  const was = pcSt.status; if (s === was) return;
+  pcSt.status = s;
+  if (s === 'demo') { pcSt.claude = DEMO_CLAUDE; pcSt.name = ''; pcStats() }
+  paintStatus(); paint(); renderStrip();
+  if (s === 'pin' && !document.querySelector('dialog[open]')) openPair();
+}
+const pcLost = () => { if (pcSt.status === 'on') setPc('lost') };
+async function pcDo(path, body, what) {
+  if (pcSt.status === 'demo') { await sleep(60); toast(`데모 모드: ${what}`); return { demo: true } }
+  if (pcSt.status === 'pin') { openPair(); throw E('먼저 PIN으로 PC와 연결하세요') }
+  if (pcSt.status !== 'on') throw E(pcSt.status === 'lost' ? LOST : 'PC 도우미를 찾는 중이에요. 잠시 뒤 다시 눌러 주세요.');
+  return pcFetch(path, { method: 'POST', body });
+}
+async function pcApps(fresh) {
+  if (pcSt.status === 'demo') return DEMO_APPS;
+  if (pcSt.status !== 'on') throw E('PC 도우미에 연결하면 PC의 앱 목록에서 고를 수 있어요. 지금은 앱 이름이나 주소를 직접 적어 주세요.');
+  if (!pcSt.apps || fresh) pcSt.apps = await pcFetch('apps' + (fresh ? '?fresh=1' : ''), { timeout: 90000 });
+  return pcSt.apps;
+}
+async function pcStats() {
+  if (pcSt.status === 'demo') {
+    const p = pcSt.stats || { cpu: 18, ram_pct: 61, ram_total: 16 * 2 ** 30 }, rp = clamp(p.ram_pct + (Math.random() - .5) * 1.2, 52, 68);
+    pcSt.stats = { cpu: clamp(p.cpu + (Math.random() - .5) * 12, 4, 58), ram_pct: rp, ram_used: rp / 100 * p.ram_total, ram_total: p.ram_total };
+    return renderStrip();
+  }
+  if (pcSt.status !== 'on') return;
+  try { pcSt.stats = await pcFetch('stats', { timeout: 6000 }); renderStrip() } catch {}
+}
+async function pcClaude(force) {
+  if (pcSt.status === 'demo') { pcSt.claude = DEMO_CLAUDE; return }
+  if (pcSt.status !== 'on') return;
+  if (!pcSt.claudeAvail) { pcSt.claude = { error: '이 PC에 Claude Code 로그인 기록이 없어요' }; return }
+  if (!force && Date.now() - claudeT < 60e3) return;
+  claudeT = Date.now();
+  try { pcSt.claude = await pcFetch('claude', { timeout: 20000 }) } catch (e) { if (pcSt.status === 'on' && !pcSt.claude?.five_hour) pcSt.claude = { error: e.message } }
+  renderStrip(); paint();
+}
+function retryIcons() {
+  if (iconT || iconTries >= 3) return;
+  iconT = setTimeout(() => { iconT = 0; iconTries++; iconV++; paint() }, 15000);
+}
+/* the layout lives on the PC too, so every tablet that connects sees the same keys */
+const shared = () => ({ ...cfg, obs: { ...cfg.obs, password: '' } });
+async function pushLayout() { try { await pcFetch('layout', { method: 'PUT', body: shared() }) } catch {} }
+async function pullLayout() {
+  let r; try { r = await pcFetch('layout') } catch { return }
+  const rs = +r?.saved || 0;
+  if (Array.isArray(r?.pages) && rs > (cfg.saved || 0)) {
+    let n; try { n = normalize(r) } catch { return }
+    const before = connSig();
+    Object.assign(n, { saved: rs, haptics: cfg.haptics, wake: cfg.wake, rotate: cfg.rotate }); n.obs.password = cfg.obs.password;
+    snapshot(); cfg = n; persist(); page = clamp(page, 0, cfg.pages.length - 1); renderGrid();
+    if (connSig() !== before) startConn();
+    if (sd.open) fillSettings();
+    toast('PC에 저장된 키 배치를 불러왔어요', UNDO);
+  } else if (!Array.isArray(r?.pages) || (cfg.saved || 0) > rs) pushLayout();
+}
 
 /* ---------- actions ---------- */
+const KEY_PRESETS = [['ctrl+c', '복사', 'copy'], ['ctrl+v', '붙여넣기', 'clipboard'], ['ctrl+z', '실행 취소', 'undo'], ['ctrl+s', '저장', 'download'],
+  ['win+shift+s', '화면 캡처', 'crop'], ['win+d', '바탕화면 보기', 'scene'], ['alt+tab', '창 전환', 'swap'], ['alt+f4', '창 닫기', 'x'],
+  ['ctrl+shift+esc', '작업 관리자', 'activity'], ['f5', '새로 고침', 'refresh'], ['hangul', '한/영', 'txt:한A'], ['win+v', '클립보드 기록', 'stack'],
+  ['ctrl+t', '새 탭', 'globe'], ['ctrl+w', '탭 닫기', 'x']];
+const MEDIA = [['volume_up', '소리 키우기', 'vol-up'], ['volume_down', '소리 줄이기', 'vol-down'], ['volume_mute', '음소거', 'mute'],
+  ['play_pause', '재생/일시정지', 'play'], ['next', '다음 곡', 'skip-next'], ['prev', '이전 곡', 'skip-prev'], ['stop', '정지', 'stop']];
+const preset = v => KEY_PRESETS.find(p => p[0] === String(v || '').trim().toLowerCase());
+const mediaOf = v => MEDIA.find(m => m[0] === v);
 const F = {
+  target: { k: 'target', l: '열 것', t: 'app' },
+  keys: { k: 'keys', l: '누를 키', ph: '예: ctrl+shift+esc', presets: KEY_PRESETS.map(p => [p[0], p[1]]) },
+  mkey: { k: 'key', l: '무엇을', t: 'select', opts: () => MEDIA.map(m => [m[0], m[1]]) },
+  times: { k: 'n', l: '한 번 누를 때 몇 번 (소리 1번 = 2%)', t: 'number' },
+  ptext: { k: 'text', l: 'PC에 입력할 글', t: 'area', ph: '예: 안녕하세요! 문의 주셔서 감사합니다.' },
+  enter: { k: 'enter', l: '입력한 뒤', t: 'select', opts: () => [['no', '그대로 두기'], ['yes', '엔터 누르기 (보내기)']] },
+  cfmt: { k: 'fmt', l: '시간 표시', t: 'select', opts: () => [['12', '오전/오후 (12시간)'], ['24', '24시간']] },
+  svc: { k: 'svc', l: '사용량을 어떻게 알까요', t: 'select', opts: () => [['claude', 'Claude — PC 도우미가 자동으로 읽어요'], ['manual', '직접 타이머 — 한도가 차면 눌러 두기']] },
+  hours: { k: 'hours', l: '한도가 풀리기까지 몇 시간 (직접 타이머)', t: 'number' },
   scene: { k: 'scene', l: '장면 이름', list: 'scenes', ph: '예: 메인' },
   audio: { k: 'input', l: '오디오 소스 이름', list: 'audio', ph: '예: 마이크' },
   muteMode: { k: 'mode', l: '어떻게', t: 'select', opts: () => [['toggle', '켜고 끄기를 번갈아'], ['on', '음소거하기'], ['off', '음소거 풀기']] },
@@ -605,6 +861,17 @@ const soundOpts = () => [...Object.entries(SFX).map(([k, s]) => ['builtin:' + k,
 const pageName = to => to === 'next' ? '다음' : to === 'prev' ? '이전' : cfg.pages[+to - 1]?.name || '';
 const A = {
   none: { g: '기본', n: '동작 없음 (이름표만)', icon: 'bolt' },
+  pc_open: { g: 'PC', n: 'PC에서 열기 (앱 · 사이트 · 폴더)', icon: 'app', pc: 1, fields: [F.target], auto: a => a.name || hostOf(a.target), init: () => ({ target: '', name: '' }),
+    note: '목록은 PC 시작 메뉴에 있는 앱이에요. https:// 주소를 적으면 PC의 기본 브라우저로, 폴더 경로(예: C:\\Users\\내이름\\Documents)를 적으면 탐색기로 열어요.' },
+  pc_keys: { g: 'PC', n: 'PC 단축키 누르기', icon: 'keyboard', pc: 1, fields: [F.keys], auto: a => preset(a.keys)?.[1], autoIcon: a => preset(a.keys)?.[2], icons: KEY_PRESETS.map(p => p[2]), init: () => ({ keys: '' }),
+    note: '키 이름을 +로 이어 적어요. 쓸 수 있는 이름: ctrl, shift, alt, win, enter, esc, tab, space, backspace, delete, up, down, left, right, home, end, pageup, pagedown, f1~f24, a~z, 0~9, 한영, 한자' },
+  pc_media: { g: 'PC', n: 'PC 소리 · 음악 조절', icon: 'volume', pc: 1, fields: [F.mkey, F.times], auto: a => mediaOf(a.key)?.[1], autoIcon: a => mediaOf(a.key)?.[2], icons: MEDIA.map(m => m[2]), init: () => ({ key: 'volume_up', n: 2 }) },
+  pc_type: { g: 'PC', n: 'PC에 글 입력하기', icon: 'type', pc: 1, fields: [F.ptext, F.enter], init: () => ({ text: '', enter: 'no' }),
+    note: 'PC에서 커서가 있는 곳에 붙여 넣어요. 그래서 PC의 클립보드가 이 글로 바뀌어요.' },
+  pc_lock: { g: 'PC', n: 'PC 화면 잠그기', icon: 'lock', pc: 1, label: '화면 잠금' },
+  clock: { g: '위젯', n: '넘기는 시계', icon: 'clock', fields: [F.cfmt], init: () => ({ fmt: '12' }), note: '넓이를 2칸으로 하면 크게 보여요.' },
+  ai: { g: '위젯', n: 'AI 남은 사용량', icon: 'sparkle', fields: [F.svc, F.hours], auto: a => a.svc === 'claude' ? 'Claude' : '', init: () => ({ svc: 'manual', hours: 5 }),
+    note: 'Claude는 PC에 로그인된 Claude Code 정보로 5시간·주간 사용량을 읽어요. 공식 기능이 아니라서 바뀌거나 막힐 수 있어요. ChatGPT·Gemini는 남은 양을 알려 주는 곳이 없어서, 한도가 찼을 때 눌러 두면 풀릴 때까지 시간을 세 줘요. 길게 누르면 타이머를 지워요.' },
   obs_scene: { g: 'OBS', n: '장면 전환', icon: 'scene', obs: 1, fields: [F.scene], auto: a => a.scene },
   obs_mute: { g: 'OBS', n: '오디오 음소거', icon: 'mic', obs: 1, fields: [F.audio, F.muteMode], auto: a => a.input, init: () => ({ mode: 'toggle' }) },
   obs_source: { g: 'OBS', n: '소스 보이기/숨기기', icon: 'eye', obs: 1, fields: [F.source, F.srcScene, F.visMode], auto: a => a.source, init: () => ({ mode: 'toggle' }) },
@@ -616,27 +883,35 @@ const A = {
   obs_media: { g: 'OBS', n: '미디어 소스 재생 (방송에 소리 넣기)', icon: 'music', obs: 1, fields: [F.media], auto: a => a.input, note: 'OBS에 효과음 파일을 ‘미디어 소스’로 넣어 두면, 누를 때마다 처음부터 재생해요. 시청자에게 들리는 효과음은 이걸로 만드세요.' },
   obs_hotkey: { g: 'OBS', n: 'OBS 단축키 실행', icon: 'keyboard', obs: 1, fields: [F.hotkey] },
   obs_raw: { g: 'OBS', n: 'OBS 요청 직접 보내기', icon: 'code', obs: 1, fields: [F.req, F.data], note: 'obs-websocket 5 문서의 요청 이름과 데이터를 그대로 보내요.' },
-  sound: { g: '소리·도구', n: '효과음 (이 기기에서 재생)', icon: 'bell', fields: [F.sound, F.vol], auto: a => (soundOpts().find(o => o[0] === a.src) || [])[1]?.replace('내 파일 · ', ''), init: () => ({ src: 'builtin:dingdong', vol: .8 }), note: '이 화면을 띄운 기기의 스피커로 나와요. 다시 누르면 멈춰요.' },
-  url: { g: '소리·도구', n: '링크 열기', icon: 'link', fields: [F.url], init: () => ({ url: 'https://' }) },
-  copy: { g: '소리·도구', n: '글 복사 (채팅 문구 등)', icon: 'copy', fields: [F.text] },
+  sound: { g: '소리·도구', n: '효과음 (이 기기에서 재생)', icon: 'bell', fields: [F.sound, F.vol], auto: a => (soundOpts().find(o => o[0] === a.src) || [])[1]?.replace('내 파일 · ', ''),
+    autoIcon: a => SFX[String(a.src).replace('builtin:', '')]?.icon, icons: Object.values(SFX).map(s => s.icon), init: () => ({ src: 'builtin:dingdong', vol: .8 }), note: '이 화면을 띄운 기기의 스피커로 나와요. 다시 누르면 멈춰요.' },
+  url: { g: '소리·도구', n: '링크 열기 (이 기기에서)', icon: 'app', fields: [F.url], auto: a => hostOf(a.url), init: () => ({ url: 'https://' }), note: '이 태블릿·폰의 브라우저로 열어요. PC에서 열려면 ‘PC에서 열기’를 고르세요.' },
+  copy: { g: '소리·도구', n: '글 복사 (이 기기 클립보드)', icon: 'copy', fields: [F.text] },
   timer: { g: '소리·도구', n: '스톱워치', icon: 'timer', label: '스톱워치', note: '누르면 시작/멈춤, 길게 누르면 0으로 돌아가요.' },
   counter: { g: '소리·도구', n: '카운터', icon: 'hash', label: '카운터', fields: [F.step], init: () => ({ step: 1 }), note: '누를 때마다 더해요. 길게 누르면 0으로 돌아가요.' },
   multi: { g: '소리·도구', n: '멀티 액션 (여러 동작을 차례로)', icon: 'stack', label: '멀티 액션', init: () => ({ steps: [] }) },
-  page: { g: '이동', n: '페이지 이동', icon: 'next', fields: [F.page], auto: a => pageName(a.to), init: () => ({ to: 'next' }) },
+  page: { g: '이동', n: '페이지 이동', icon: 'next', fields: [F.page], auto: a => pageName(a.to), autoIcon: a => a.to === 'next' ? 'next' : a.to === 'prev' ? 'prev' : 'folder', icons: ['next', 'prev', 'folder'], init: () => ({ to: 'next' }) },
   wait: { g: '멀티 전용', n: '기다리기', fields: [F.ms], init: () => ({ ms: 500 }) },
 };
-const NO_STEP = new Set(['multi', 'timer', 'counter', 'none']);
+const NO_STEP = new Set(['multi', 'timer', 'counter', 'none', 'clock', 'ai']);
 
 const st = { status: 'off', ver: '', scenes: [], scene: '', inputs: [], audio: [], media: [], sources: [], hotkeys: [], mute: {}, items: {}, stream: { active: false, tc: '' }, rec: { active: false, paused: false, tc: '' }, vcam: false, replay: null };
 const timers = {}, playing = new Map();
 function resetState() { Object.assign(st, { ver: '', scenes: [], scene: '', inputs: [], audio: [], media: [], sources: [], hotkeys: [], mute: {}, items: {}, stream: { active: false, tc: '' }, rec: { active: false, paused: false, tc: '' }, vcam: false, replay: null }) }
-function needObs() { if (st.status !== 'on') throw E('OBS에 연결되어 있지 않아요. 위쪽 연결 표시를 눌러 연결하세요.') }
+function needObs() { if (st.status !== 'on') throw E('OBS에 연결되어 있지 않아요. 설정 → OBS 연결에서 연결하세요.') }
 
 async function run(a, k) {
   const d = A[a.type]; if (!d || a.type === 'none') return;
   if (d.obs) needObs();
   const c = conn, why = (p, map) => p.catch(e => { throw map[e.code] ? E(map[e.code]) : e });
   switch (a.type) {
+    case 'pc_open': if (!a.target) throw E('열 것을 아직 고르지 않았어요. 키를 길게 눌러 고르세요.'); return pcDo('open', { target: a.target }, `PC에서 ‘${a.name || k?.label || a.target}’ 열기`);
+    case 'pc_keys': if (!String(a.keys || '').trim()) throw E('누를 키가 비어 있어요'); return pcDo('keys', { keys: a.keys }, `PC에서 ${a.keys} 누르기`);
+    case 'pc_media': return pcDo('keys', { keys: a.key || 'volume_up', repeat: clamp(Math.round(+a.n) || 1, 1, 20) }, `PC ${mediaOf(a.key)?.[1] || '소리 조절'}`);
+    case 'pc_type': if (!a.text && a.enter !== 'yes') throw E('입력할 글이 비어 있어요'); return pcDo('type', { text: a.text || '', enter: a.enter === 'yes' }, 'PC에 글 입력하기');
+    case 'pc_lock': return pcDo('lock', {}, 'PC 화면 잠그기');
+    case 'clock': return;
+    case 'ai': return aiPress(a, k);
     case 'obs_scene': if (!a.scene) throw E('장면 이름이 비어 있어요'); return why(c.call('SetCurrentProgramScene', { sceneName: a.scene }), { 600: `‘${a.scene}’ 장면이 OBS에 없어요. 키 편집에서 장면 이름을 확인하세요.` });
     case 'obs_mute':
       if (!a.input) throw E('오디오 소스 이름이 비어 있어요');
@@ -670,6 +945,29 @@ async function run(a, k) {
     case 'wait': return sleep(clamp(+a.ms || 0, 0, 60000));
     case 'multi': for (const s of a.steps || []) await run(s, null); return;
   }
+}
+const leftTxt = ms => {
+  if (ms <= 30e3) return '곧';
+  const m = Math.ceil(ms / 60e3); if (m < 60) return m + '분';
+  const hh = Math.floor(m / 60); if (hh < 24) return hh + '시간' + (m % 60 ? ` ${m % 60}분` : '');
+  return Math.floor(hh / 24) + '일' + (hh % 24 ? ` ${hh % 24}시간` : '');
+};
+const resetTxt = iso => { const t = Date.parse(iso || ''); return !t ? '' : t - Date.now() <= 30e3 ? '곧 리셋' : leftTxt(t - Date.now()) + ' 후 리셋' };
+const hm = ms => { const m = Math.max(1, Math.ceil(ms / 60e3)); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') };
+const ampm = d => `${d.getHours() < 12 ? '오전' : '오후'} ${d.getHours() % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
+async function aiPress(a, k) {
+  if (a.svc === 'claude') {
+    if (pcSt.status !== 'on' && pcSt.status !== 'demo') throw E('Claude 사용량은 PC 도우미가 읽어요. 먼저 PC와 연결하세요.');
+    await pcClaude(true);
+    const c = pcSt.claude;
+    if (!c || c.error || !c.five_hour) throw E(c?.error || 'Claude 사용량을 읽지 못했어요');
+    return toast(`Claude 5시간 사용량 ${Math.round(c.five_hour.pct)}% · ${resetTxt(c.five_hour.resets_at)}`);
+  }
+  if (!k) return;
+  const hrs = clamp(+a.hours || 5, .25, 168), left = (k.until || 0) - Date.now();
+  if (left > 0) return toast(`${k.label || 'AI'}: ${leftTxt(left)} 뒤에 다시 쓸 수 있어요. 길게 누르면 타이머를 지워요.`);
+  k.until = Date.now() + hrs * 3600e3; save();
+  toast(`${k.label || 'AI'} 타이머를 시작했어요. ${hrs}시간 뒤(${ampm(new Date(k.until))})에 이 화면에서 알려 드려요.`);
 }
 async function playSound(a, k) {
   const id = k?.id;
@@ -705,40 +1003,82 @@ async function copyText(t) {
 }
 
 /* ---------- config ---------- */
-const KEY = 'web-streamdeck.v1';
-const store = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage } catch { return null } })();
-const K = (label, icon, color, action) => ({ id: uid(), label, icon, color, action });
+const K = (label, icon, color, action, x) => ({ id: uid(), label, icon, color, action, ...x });
 function defaults() {
-  const B = '#2563eb', G = '#2a2f37';
-  return { v: 1, cols: 5, rows: 3, demo: true, haptics: true, wake: false, rotate: true, obs: { host: 'localhost', port: 4455, password: '', auto: true },
+  const T = COLORS[0], B = '#2563eb';
+  const open = (label, target, icon = 'app', color = T) => K(label, icon, color, { type: 'pc_open', target, name: label });
+  const keys = (label, combo, icon) => K(label, icon, T, { type: 'pc_keys', keys: combo });
+  const media = (label, key, icon, n = 1) => K(label, icon, T, { type: 'pc_media', key, n });
+  return { v: 2, cols: 5, rows: 3, demo: true, haptics: true, wake: false, rotate: true, strip: true, saved: 0, obs: { host: 'localhost', port: 4455, password: '', auto: true },
     pages: [
-      { name: '방송', keys: [
+      { name: '자주 쓰는 곳', keys: [
+        K('', 'clock', T, { type: 'clock', fmt: '12' }, { span: 2 }), null,
+        K('Claude', 'sparkle', '#b4532f', { type: 'ai', svc: 'claude', hours: 5 }),
+        K('ChatGPT', 'sparkle', '#0d7a5f', { type: 'ai', svc: 'manual', hours: 5 }),
+        K('Gemini', 'sparkle', '#3557d4', { type: 'ai', svc: 'manual', hours: 5 }),
+        open('Claude', 'find:Claude'),
+        open('ChatGPT', 'find:ChatGPT'),
+        open('카카오톡', 'find:카카오톡|KakaoTalk'),
+        open('인터넷', 'find:Chrome|Edge|Whale'),
+        open('YouTube', 'https://www.youtube.com'),
+        media('소리 줄이기', 'volume_down', 'vol-down', 2),
+        media('소리 키우기', 'volume_up', 'vol-up', 2),
+        media('음소거', 'volume_mute', 'mute'),
+        media('재생/일시정지', 'play_pause', 'play'),
+        K('화면 잠금', 'lock', T, { type: 'pc_lock' }),
+      ] },
+      { name: 'PC에서 열기', keys: [
+        open('파일 탐색기', 'find:파일 탐색기|File Explorer'),
+        open('다운로드', 'shell:Downloads'),
+        open('메모장', 'find:메모장|Notepad'),
+        open('계산기', 'find:계산기|Calculator'),
+        open('캡처 도구', 'find:캡처 도구|Snipping Tool'),
+        open('네이버', 'https://www.naver.com'),
+        open('Gmail', 'https://mail.google.com'),
+        open('YouTube 스튜디오', 'https://studio.youtube.com'),
+        open('Claude 웹', 'https://claude.ai'),
+        open('ChatGPT 웹', 'https://chatgpt.com'),
+        open('Gemini 웹', 'https://gemini.google.com'),
+        open('OBS Studio', 'find:OBS Studio|OBS'),
+        open('Windows 설정', 'ms-settings:', 'gear'),
+        K('날씨', 'txt:☀️', '#d9a21b', { type: 'url', url: 'https://weather.naver.com' }),
+        keys('작업 관리자', 'ctrl+shift+esc', 'activity'),
+      ] },
+      { name: 'PC 제어', keys: [
+        keys('복사', 'ctrl+c', 'copy'), keys('붙여넣기', 'ctrl+v', 'clipboard'), keys('실행 취소', 'ctrl+z', 'undo'), keys('화면 캡처', 'win+shift+s', 'crop'), keys('바탕화면 보기', 'win+d', 'scene'),
+        keys('창 전환', 'alt+tab', 'swap'), keys('창 닫기', 'alt+f4', 'x'), keys('새로 고침', 'f5', 'refresh'), keys('한/영', 'hangul', 'txt:한A'), keys('클립보드 기록', 'win+v', 'stack'),
+        media('이전 곡', 'prev', 'skip-prev'), media('다음 곡', 'next', 'skip-next'),
+        K('문의 번호 입력', 'phone', '#8a5a35', { type: 'pc_type', text: '청라 더리브 티아모 까사 상담 문의 1668-3997', enter: 'no' }),
+        K('인사 문구 입력', 'chat', '#8a5a35', { type: 'pc_type', text: '안녕하세요! 문의 주셔서 감사합니다.', enter: 'no' }),
+        K('화면 잠금', 'lock', T, { type: 'pc_lock' }),
+      ] },
+      { name: '방송 (OBS)', keys: [
         K('시작 화면', 'home', B, { type: 'obs_scene', scene: '시작 화면' }),
         K('메인', 'camera', B, { type: 'obs_scene', scene: '메인' }),
         K('화면 공유', 'share', B, { type: 'obs_scene', scene: '화면 공유' }),
         K('잠시 자리 비움', 'coffee', B, { type: 'obs_scene', scene: '잠시 자리 비움' }),
         K('엔딩', 'flag', B, { type: 'obs_scene', scene: '엔딩' }),
         K('방송', 'live', '#d92d2d', { type: 'obs_stream' }),
-        K('녹화', 'record', G, { type: 'obs_record' }),
+        K('녹화', 'record', T, { type: 'obs_record' }),
         K('마이크', 'mic', '#1f9d55', { type: 'obs_mute', input: '마이크', mode: 'toggle' }),
         K('데스크톱 소리', 'volume', '#0f8b8d', { type: 'obs_mute', input: '데스크톱 오디오', mode: 'toggle' }),
         K('리플레이 저장', 'replay', '#4f46e5', { type: 'obs_replay' }),
-        K('웹캠', 'eye', G, { type: 'obs_source', source: '웹캠', scene: '', mode: 'toggle' }),
-        K('자막', 'layers', G, { type: 'obs_source', source: '자막', scene: '', mode: 'toggle' }),
+        K('웹캠', 'eye', T, { type: 'obs_source', source: '웹캠', scene: '', mode: 'toggle' }),
+        K('자막', 'layers', T, { type: 'obs_source', source: '자막', scene: '', mode: 'toggle' }),
         K('쉬는 시간', 'stack', '#e8701a', { type: 'multi', steps: [{ type: 'obs_scene', scene: '잠시 자리 비움' }, { type: 'obs_mute', input: '마이크', mode: 'on' }, { type: 'sound', src: 'builtin:dingdong', vol: .8 }] }),
         K('문의 번호 복사', 'phone', '#8a5a35', { type: 'copy', text: '청라 더리브 티아모 까사 상담 문의 1668-3997' }),
-        K('효과음', 'next', G, { type: 'page', to: 'next' }),
+        K('효과음', 'next', T, { type: 'page', to: 'next' }),
       ] },
-      { name: '효과음·도구', keys: [
+      { name: '효과음', keys: [
         ...[['dingdong', '#d9a21b'], ['correct', '#1f9d55'], ['wrong', '#d92d2d'], ['applause', '#d6337f'], ['drumroll', '#8b3fd9'], ['airhorn', '#e8701a'], ['pop', '#0f8b8d'], ['whoosh', '#4f46e5']]
           .map(([n, c]) => K(SFX[n].name, SFX[n].icon, c, { type: 'sound', src: 'builtin:' + n, vol: .8 })),
         K('OBS 박수', 'music', '#d6337f', { type: 'obs_media', input: '박수 소리' }),
-        K('스톱워치', 'timer', G, { type: 'timer' }),
-        K('카운터', 'hash', G, { type: 'counter', step: 1 }),
-        K('YouTube 스튜디오', 'link', G, { type: 'url', url: 'https://studio.youtube.com' }),
+        K('스톱워치', 'timer', T, { type: 'timer' }),
+        K('카운터', 'hash', T, { type: 'counter', step: 1 }),
+        K('YouTube 스튜디오', 'app', T, { type: 'url', url: 'https://studio.youtube.com' }),
         K('인사 문구 복사', 'chat', '#8a5a35', { type: 'copy', text: '방송 찾아 주셔서 감사합니다! 궁금한 점은 채팅으로 편하게 남겨 주세요.' }),
         null,
-        K('이전', 'prev', G, { type: 'page', to: 'prev' }),
+        K('이전', 'prev', T, { type: 'page', to: 'prev' }),
       ] },
     ] };
 }
@@ -750,25 +1090,27 @@ function cleanAction(a) {
 }
 function normalize(c) {
   if (!c || typeof c !== 'object' || !Array.isArray(c.pages)) throw E('스트림덱 설정이 아니에요');
-  const out = { v: 1, cols: clamp(Math.round(+c.cols) || 5, 2, 8), rows: clamp(Math.round(+c.rows) || 3, 1, 6), demo: !!c.demo, haptics: c.haptics !== false, wake: !!c.wake, rotate: c.rotate !== false,
+  const out = { v: 2, cols: clamp(Math.round(+c.cols) || 5, 2, 8), rows: clamp(Math.round(+c.rows) || 3, 1, 6), demo: !!c.demo, haptics: c.haptics !== false, wake: !!c.wake,
+    rotate: c.rotate !== false, strip: c.strip !== false, saved: Math.max(0, +c.saved || 0),
     obs: { host: String(c.obs?.host ?? 'localhost').slice(0, 200), port: clamp(+c.obs?.port || 4455, 1, 65535), password: String(c.obs?.password ?? ''), auto: c.obs?.auto !== false },
     pages: c.pages.slice(0, 50).map((p, i) => ({ name: String(p?.name || `페이지 ${i + 1}`).slice(0, 30),
-      keys: (Array.isArray(p?.keys) ? p.keys : []).slice(0, 48).map(k => k && typeof k === 'object' ? {
+      keys: Array.from((Array.isArray(p?.keys) ? p.keys : []).slice(0, 48), k => k && typeof k === 'object' ? {
         id: typeof k.id === 'string' && k.id ? k.id.slice(0, 40) : uid(), label: String(k.label ?? '').slice(0, 40), icon: String(k.icon ?? '').slice(0, 24),
         color: safeColor(k.color), img: typeof k.img === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,/.test(k.img) ? k.img : undefined,
-        count: Number(k.count) || 0, action: cleanAction(k.action) } : null) })) };
+        count: Number(k.count) || 0, until: Math.max(0, Number(k.until) || 0), span: k.span === 2 ? 2 : 1, action: cleanAction(k.action) } : null) })) };
   if (!out.pages.length) throw E('페이지가 하나도 없어요');
   return out;
 }
 function load() { try { const s = store?.getItem(KEY); if (s) return [normalize(JSON.parse(s)), false] } catch {} return [defaults(), true] }
-function save() { if (!store) return; try { store.setItem(KEY, JSON.stringify(cfg)) } catch { toast('이 브라우저에 저장할 공간이 부족해요. 키 이미지를 줄이거나 빼 주세요.') } }
+function persist() { if (!store) return; try { store.setItem(KEY, JSON.stringify(cfg)) } catch { toast('이 브라우저에 저장할 공간이 부족해요. 키 이미지를 줄이거나 빼 주세요.') } }
+function save() { cfg.saved = Date.now(); persist(); if (pcSt.status === 'on') { clearTimeout(pushT); pushT = setTimeout(pushLayout, 700) } }
 const hist = [];
 function snapshot() { hist.push(JSON.stringify(cfg)); if (hist.length > 30) hist.shift() }
 const connSig = () => JSON.stringify([cfg.demo, cfg.obs]);
 function undo() {
   const s = hist.pop(); if (!s) return toast('되돌릴 것이 없어요');
   const before = connSig(); cfg = JSON.parse(s); save();
-  page = clamp(page, 0, cfg.pages.length - 1); renderGrid();
+  page = clamp(page, 0, cfg.pages.length - 1); renderGrid(); renderStrip();
   if (sd.open) fillSettings();
   connSig() !== before ? startConn() : refreshItems();
   toast('되돌렸어요');
@@ -777,9 +1119,9 @@ const UNDO = { label: '되돌리기', fn: undo };
 
 let [cfg, firstRun] = load();
 let page = clamp(+(store?.getItem(KEY + '.page')) || 0, 0, cfg.pages.length - 1);
-let editing = false, conn = null, keyEls = [];
+let editing = false, conn = null, keyEls = [], dispCols = 0;
 
-/* ---------- connection + OBS state ---------- */
+/* ---------- OBS connection + state ---------- */
 function startConn(force) {
   if (conn) conn.close();
   resetState(); st.status = 'off';
@@ -856,13 +1198,14 @@ setInterval(async () => {
 setInterval(() => { if (Object.values(timers).some(t => t.run)) paint() }, 250);
 
 /* ---------- drawing the deck ---------- */
-const root = document.documentElement, stage = $('#stage'), grid = $('#grid'), ed = $('#ed'), sd = $('#sd'), toastEl = $('#toast');
 const tc = s => { const x = String(s || '').slice(0, 8); return x.startsWith('00:') ? x.slice(3) : x || '00:00' };
 const fmtDur = ms => { const s = Math.floor(ms / 1000), hh = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (hh ? hh + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0') };
 const timerMs = id => { const t = timers[id]; return t ? t.acc + (t.run ? Date.now() - t.t0 : 0) : 0 };
+const pcReady = () => pcSt.status === 'on' || pcSt.status === 'demo';
 function keyState(k) {
   const a = k.action || {}, r = {};
   if (A[a.type]?.obs && st.status !== 'on') { r.nc = true; return r }
+  if (A[a.type]?.pc && !pcReady()) { r.nc = true; return r }
   switch (a.type) {
     case 'obs_scene': if (a.scene && a.scene === st.scene) { r.on = true; r.sub = '송출 중' } break;
     case 'obs_mute': { const m = st.mute[a.input]; if (m === undefined) { r.dim = true; r.sub = '없음' } else if (m) { r.warn = true; r.sub = '음소거'; r.ico = k.icon === 'mic' ? 'mic-off' : k.icon === 'volume' ? 'mute' : null } break }
@@ -878,59 +1221,136 @@ function keyState(k) {
   }
   return r;
 }
+function keyIcon(k, ico) {
+  const a = k.action || {}, n = ico || k.icon;
+  if (n === 'app') {
+    const t = a.type === 'pc_open' ? a.target || '' : a.type === 'url' ? a.url || '' : '';
+    const fb = /^(https?|mailto):/i.test(t) ? 'globe' : /^(shell:|[a-z]:[\\/]|\\\\|%)/i.test(t) ? 'folder' : 'window';
+    if (t && pcSt.status === 'on' && (a.type === 'pc_open' || hostOf(t))) return `<span class="ic img"><img src="${esc(iconUrl(t))}" alt="" draggable="false">${svgOf(fb)}</span>`;
+    return `<span class="ic">${svgOf(fb)}</span>`;
+  }
+  if (ICONS[n]) return `<span class="ic">${svgOf(n)}</span>`;
+  const t = String(n || '').replace(/^txt:/, '');
+  return t ? `<span class="ic"><span class="txt${[...t].length > 2 ? ' long' : ''}">${esc(t)}</span></span>` : '';
+}
+function clockHTML(k, a) {
+  const d = new Date(), H = d.getHours(), twelve = a.fmt !== '24';
+  const hs = twelve ? String(H % 12 || 12) : String(H).padStart(2, '0'), ms = String(d.getMinutes()).padStart(2, '0');
+  const dg = s => [...s].map(c => `<b>${c}</b>`).join('');
+  const sub = [twelve && (H < 12 ? '오전' : '오후'), `${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`, k.label].filter(Boolean).join(' · ');
+  return `<span class="face clock"><span class="flip num">${dg(hs)}<i>:</i>${dg(ms)}</span><span class="cd">${esc(sub)}</span></span>`;
+}
+function aiHTML(k, a) {
+  let big, bt = false, pct = null, l1 = '', l2 = '';
+  if (a.svc === 'claude') {
+    const c = pcSt.claude, f = c?.five_hour;
+    if (!pcReady()) { big = '—'; l1 = 'PC와 연결하면 보여요' }
+    else if (!c) { big = '…'; l1 = '불러오는 중' }
+    else if (c.error || !f) { big = '—'; l1 = c.error || '읽을 수 없어요' }
+    else {
+      pct = clamp(100 - (+f.pct || 0), 0, 100); big = Math.round(pct) + '%'; l1 = '5시간 남은 사용량';
+      l2 = [resetTxt(f.resets_at), c.seven_day && `주간 ${Math.round(clamp(100 - (+c.seven_day.pct || 0), 0, 100))}% 남음`].filter(Boolean).join(' · ');
+    }
+  } else {
+    const hrs = clamp(+a.hours || 5, .25, 168), left = (k.until || 0) - Date.now();
+    if (left > 0) { big = hm(left); pct = clamp(100 * (1 - left / (hrs * 3600e3)), 0, 100); l1 = '다시 쓰기까지'; l2 = ampm(new Date(k.until)) + '에 풀려요' }
+    else { big = '사용 가능'; bt = true; l1 = '한도가 차면 눌러 두세요' }
+  }
+  return `<span class="face ai"><span class="aih">${keyIcon(k)}<span>${esc(k.label || 'AI')}</span></span><span class="big num${bt ? ' t' : ''}">${esc(big)}</span>`
+    + (pct != null ? `<span class="meter"><i style="width:${pct.toFixed(1)}%"></i></span>` : '') + `<span class="al">${esc(l1)}</span>` + (l2 ? `<span class="al">${esc(l2)}</span>` : '') + '</span>';
+}
 function keyHTML(k, s = {}) {
   if (!k) return '<span class="face"></span>';
+  const a = k.action || {};
+  if (a.type === 'clock') return clockHTML(k, a);
+  if (a.type === 'ai') return aiHTML(k, a);
   const t = s.icoText, pic = k.img && t == null;
-  const ico = t != null ? `<span class="txt num${t.length > 4 ? ' long' : ''}">${esc(t)}</span>` : pic ? `<img src="${esc(k.img)}" alt="">` : iconHTML(s.ico || k.icon);
-  return `<span class="face${pic ? ' pic' : ''}${s.sub ? ' ws' : ''}">${ico}${k.label ? `<span class="lbl">${esc(k.label)}</span>` : ''}<span class="sub">${esc(s.sub || '')}</span></span>`;
+  const ico = t != null ? `<span class="ic t"><span class="txt num">${esc(t)}</span></span>` : pic ? `<img src="${esc(k.img)}" alt="">` : keyIcon(k, s.ico);
+  const bdg = s.sub ? '' : a.type === 'pc_open' ? '<span class="bdg">PC</span>' : a.type === 'url' ? '<span class="bdg">↗</span>' : '';
+  return `<span class="face${pic ? ' pic' : ''}">${ico}${bdg}${s.sub ? `<span class="sub">${esc(s.sub)}</span>` : ''}${k.label ? `<span class="lbl">${esc(k.label)}</span>` : ''}</span>`;
 }
+function dims() {
+  const r = stage.getBoundingClientRect();
+  // a phone held upright gets the same keys, in the same order, as tall columns
+  const turn = cfg.rotate && cfg.cols > cfg.rows && r.height > r.width * 1.1;
+  return [turn ? cfg.rows : cfg.cols, turn ? cfg.cols : cfg.rows, r];
+}
+const wideAt = (keys, i, cols) => keys[i]?.span === 2 && i % cols < cols - 1;
 function renderGrid() {
-  const n = cfg.cols * cfg.rows;
-  grid.innerHTML = Array.from({ length: n }, (_, i) => `<button class="key" type="button" data-i="${i}"></button>`).join('');
+  const n = cfg.cols * cfg.rows, keys = cfg.pages[page].keys;
+  dispCols = dims()[0];
+  let html = '';
+  for (let i = 0; i < n; i++) { const w = wideAt(keys, i, dispCols); html += `<button class="key${w ? ' w2' : ''}" type="button" data-i="${i}"></button>`; if (w) i++ }
+  grid.innerHTML = html;
   keyEls = [...grid.children];
   try { store?.setItem(KEY + '.page', page) } catch {}
   renderPager(); layout(); paint();
 }
+function flipDigits(el) {
+  const bs = [...el.querySelectorAll('.flip b')], d = bs.map(b => b.textContent).join('');
+  if (el._dg && el._dg.length === d.length) bs.forEach((b, j) => { if (el._dg[j] !== d[j]) b.classList.add('f') });
+  el._dg = d;
+}
 function paint() {
   const keys = cfg.pages[page].keys;
-  keyEls.forEach((el, i) => {
-    const k = keys[i], s = k ? keyState(k) : {}, html = keyHTML(k, s);
-    if (el._h !== html) { el.innerHTML = html; el._h = html }
+  for (const el of keyEls) {
+    const k = keys[+el.dataset.i], s = k ? keyState(k) : {}, html = keyHTML(k, s);
+    if (el._h !== html) { el.innerHTML = html; el._h = html; if (k?.action?.type === 'clock') flipDigits(el) }
     for (const c of ['on', 'act', 'live', 'dim', 'nc', 'warn']) el.classList.toggle(c, !!s[c]);
     el.classList.toggle('empty', !k);
     el.style.setProperty('--c', k ? safeColor(k.color) : '');
     el.style.setProperty('--fg', k ? fgOf(k.color) : '');
     el.tabIndex = k || editing ? 0 : -1;
-    el.setAttribute('aria-label', k ? [k.label || A[k.action?.type]?.n || '키', s.sub, s.icoText, s.nc && 'OBS 연결 안 됨'].filter(Boolean).join(', ') : editing ? '빈 칸, 눌러서 키 만들기' : '빈 칸');
-  });
+    el.setAttribute('aria-label', k ? [k.label || A[k.action?.type]?.n || '키', s.sub, s.icoText, s.nc && (A[k.action?.type]?.pc ? 'PC 연결 안 됨' : 'OBS 연결 안 됨')].filter(Boolean).join(', ') : editing ? '빈 칸, 눌러서 키 만들기' : '빈 칸');
+  }
+}
+const wchip = (name, p, sub) => {
+  p = clamp(+p || 0, 0, 100);
+  return `<div class="wc"><b>${esc(name)}</b><span class="v num">${Math.round(p)}%</span><span class="bar2"><i style="width:${p.toFixed(1)}%;background:${p >= 90 ? 'var(--tally)' : p >= 70 ? 'var(--wait)' : 'var(--ok)'}"></i></span><small>${esc(sub || '')}</small></div>`;
+};
+function renderStrip() {
+  const out = [];
+  if (cfg.strip && pcReady()) {
+    const t = pcSt.stats, c = pcSt.claude;
+    if (t) out.push(wchip('CPU', t.cpu, pcSt.name || (pcSt.status === 'demo' ? '데모 PC' : 'PC')), wchip('RAM', t.ram_pct, `${(t.ram_used / 2 ** 30).toFixed(1)} / ${Math.round(t.ram_total / 2 ** 30)}GB`));
+    if (c && !c.error) {
+      if (c.five_hour) out.push(wchip('Claude 5시간', c.five_hour.pct, resetTxt(c.five_hour.resets_at)));
+      if (c.seven_day) out.push(wchip('Claude 주간', c.seven_day.pct, resetTxt(c.seven_day.resets_at)));
+    }
+  }
+  const html = out.join('');
+  if (strip._h !== html) { strip.innerHTML = html; strip._h = html; strip.hidden = !html }
 }
 function renderPager() {
-  $('#pname').textContent = cfg.pages[page].name;
-  $('#pnum').textContent = cfg.pages.length > 1 ? `${page + 1}/${cfg.pages.length}` : '';
-  $('#prevP').disabled = $('#nextP').disabled = cfg.pages.length < 2;
-  const dots = $('#dots');
-  dots.innerHTML = cfg.pages.map((p, i) => `<button type="button" data-p="${i}" aria-label="${esc(p.name)}"${i === page ? ' aria-current="page"' : ''}><i></i></button>`).join('');
-  dots.hidden = cfg.pages.length < 2;
+  const t = $('#tabs');
+  t.innerHTML = cfg.pages.map((p, i) => `<button class="tab" type="button" data-p="${i}"${i === page ? ' aria-current="page"' : ''}>${esc(p.name)}</button>`).join('')
+    + (editing ? '<button class="tab add" type="button" data-add>+ 페이지</button>' : '');
+  const cur = t.querySelector('[aria-current]');
+  if (cur) t.scrollLeft = Math.max(0, cur.offsetLeft - t.clientWidth / 2 + cur.offsetWidth / 2);
 }
 function layout() {
-  const r = stage.getBoundingClientRect(); if (!r.width || !r.height) return;
-  // a phone held upright gets the same keys, in the same order, as tall columns
-  const turn = cfg.rotate && cfg.cols > cfg.rows && r.height > r.width * 1.1;
-  const cols = turn ? cfg.rows : cfg.cols, rows = turn ? cfg.cols : cfg.rows, base = Math.min(r.width / cols, r.height / rows);
+  const [cols, rows, r] = dims(); if (!r.width || !r.height) return;
+  if (cols !== dispCols) return renderGrid();
   grid.style.setProperty('--cols', cols);
-  const gap = clamp(Math.round(base * .1), 5, 16), pad = gap * 1.25, m = r.width < 500 ? 6 : 18;
-  const s = Math.floor(Math.min((r.width - 2 * m - 2 * pad - gap * (cols - 1)) / cols, (r.height - 2 * m - 2 * pad - gap * (rows - 1)) / rows));
-  root.style.setProperty('--s', clamp(s, 34, 200) + 'px'); root.style.setProperty('--gap', gap + 'px');
+  const m = r.width < 500 ? 8 : 12, gap = clamp(Math.round(Math.min(r.width / cols, r.height / rows) * .07), 6, 14);
+  let w = (r.width - 2 * m - gap * (cols - 1)) / cols, hh = (r.height - 2 * m - gap * (rows - 1)) / rows;
+  w = Math.min(w, hh * 1.7); hh = Math.min(hh, w * 1.15);
+  w = Math.floor(clamp(w, 36, 420)); hh = Math.floor(clamp(hh, 36, 420));
+  root.style.setProperty('--w', w + 'px'); root.style.setProperty('--h', hh + 'px');
+  root.style.setProperty('--s', Math.min(w, hh) + 'px'); root.style.setProperty('--gap', gap + 'px');
 }
 function paintStatus() {
-  const s = cfg.demo && st.status === 'on' ? 'demo' : st.status;
-  const [long, short] = { demo: ['데모 모드', '데모'], on: ['OBS 연결됨', '연결됨'], connecting: ['연결 중…', '연결 중'], off: ['OBS 연결 안 됨', '끊김'], error: ['연결 실패', '실패'] }[s];
-  const b = $('#statB'); b.dataset.s = s; b.querySelector('.long').textContent = long; b.querySelector('.short').textContent = short;
-  b.title = conn?.info || long; b.setAttribute('aria-label', `${long}. 연결 설정 열기`);
-  if (sd.open) fillConn();
+  const [txt, ds] = { on: ['PC 연결됨', 'on'], demo: ['데모 모드', 'demo'], pin: ['PIN 필요', 'connecting'], lost: ['PC 연결 끊김', 'error'], checking: ['PC 찾는 중', 'connecting'] }[pcSt.status] || ['PC', 'off'];
+  const b = $('#statB'); b.dataset.s = ds; b.querySelector('span').textContent = txt;
+  b.title = pcSt.status === 'on' ? `${pcSt.name || 'PC'}에 연결됨` : txt; b.setAttribute('aria-label', `${b.title}. PC 연결 설정 열기`);
+  const o = $('#obsB'); o.hidden = cfg.demo;
+  o.dataset.s = { on: 'on', connecting: 'connecting', error: 'error' }[st.status] || 'off';
+  o.title = conn?.info || (st.status === 'on' ? 'OBS 연결됨' : 'OBS 연결 안 됨'); o.setAttribute('aria-label', `${o.title}. OBS 연결 설정 열기`);
+  if (sd.open) { fillConn(); fillPc() }
 }
 function goPage(n) { const L = cfg.pages.length; page = ((n % L) + L) % L; renderGrid() }
-function setEditing(on) { editing = on; document.body.classList.toggle('editing', on); $('#editB').setAttribute('aria-pressed', on); paint() }
+function setEditing(on) { editing = on; document.body.classList.toggle('editing', on); $('#editB').setAttribute('aria-pressed', on); renderPager(); paint() }
+function addPage() { snapshot(); cfg.pages.push({ name: `페이지 ${cfg.pages.length + 1}`, keys: [] }); save(); goPage(cfg.pages.length - 1) }
 
 /* ---------- pressing, long-press, swipe, drag ---------- */
 let down = null, suppressUntil = 0, ghost = null;
@@ -946,10 +1366,21 @@ async function press(i, el) {
 function longPress(d) {
   d.long = true; d.el?.classList.remove('press');
   if (cfg.haptics) try { navigator.vibrate?.(25) } catch {}
-  const k = keyAt(d.i);
-  if (k?.action?.type === 'timer') { delete timers[k.id]; paint(); toast('스톱워치를 0으로 돌렸어요') }
-  else if (k?.action?.type === 'counter') { snapshot(); k.count = 0; save(); paint(); toast('카운터를 0으로 돌렸어요', UNDO) }
+  const k = keyAt(d.i), t = k?.action?.type;
+  if (t === 'timer') { delete timers[k.id]; paint(); toast('스톱워치를 0으로 돌렸어요') }
+  else if (t === 'counter') { snapshot(); k.count = 0; save(); paint(); toast('카운터를 0으로 돌렸어요', UNDO) }
+  else if (t === 'ai' && k.action.svc !== 'claude' && k.until > Date.now()) { k.until = 0; save(); paint(); toast(`${k.label || 'AI'} 타이머를 지웠어요`) }
   else openEditor(d.i);
+}
+/* a wide key covers the cell to its right; whatever sat there moves to the first free cell */
+function makeRoom(keys, i) {
+  const C = cfg.cols;
+  if (keys[i]?.span !== 2 || i % C === C - 1 || !keys[i + 1]) return true;
+  for (let j = 0; j < C * cfg.rows; j++) {
+    if (j === i || j === i + 1 || keys[j] || (j > 0 && wideAt(keys, j - 1, C))) continue;
+    keys[j] = keys[i + 1]; keys[i + 1] = null; return true;
+  }
+  return false;
 }
 stage.addEventListener('pointerdown', e => {
   if (e.button > 0 || down) return;
@@ -964,11 +1395,14 @@ addEventListener('pointermove', e => {
   if (far) { clearTimeout(d.t); if (!d.drag) d.el?.classList.remove('press') }
   if (!editing || !d.el || !keyAt(d.i)) return;
   if (!d.drag && far) {
-    d.drag = true; ghost = d.el.cloneNode(true); ghost.classList.add('ghost'); ghost.classList.remove('press');
+    const rc = d.el.getBoundingClientRect();
+    d.drag = true; d.gw = rc.width; d.gh = rc.height;
+    ghost = d.el.cloneNode(true); ghost.classList.add('ghost'); ghost.classList.remove('press');
+    ghost.style.width = rc.width + 'px'; ghost.style.height = rc.height + 'px';
     document.body.append(ghost); d.el.classList.add('lift');
   }
   if (d.drag) {
-    const s = d.el.offsetWidth; ghost.style.transform = `translate(${e.clientX - s / 2}px,${e.clientY - s / 2}px) scale(1.06)`;
+    ghost.style.transform = `translate(${e.clientX - d.gw / 2}px,${e.clientY - d.gh / 2}px) scale(1.05)`;
     const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.key');
     keyEls.forEach(k => k.classList.toggle('over', k === over && k !== d.el));
   }
@@ -980,7 +1414,11 @@ function endPointer(e, cancel) {
   if (d.drag) {
     ghost?.remove(); ghost = null; keyEls.forEach(k => k.classList.remove('over')); suppressUntil = Date.now() + 500;
     const t = !cancel && document.elementFromPoint(e.clientX, e.clientY)?.closest('.key');
-    if (t && t !== d.el) { const ks = cfg.pages[page].keys, j = +t.dataset.i; snapshot(); [ks[d.i], ks[j]] = [ks[j] ?? null, ks[d.i]]; save(); paint() }
+    if (t && t !== d.el && grid.contains(t)) {
+      const ks = cfg.pages[page].keys, j = +t.dataset.i; snapshot();
+      [ks[d.i], ks[j]] = [ks[j] ?? null, ks[d.i]];
+      makeRoom(ks, j); makeRoom(ks, d.i); save(); renderGrid();
+    }
     return;
   }
   const dx = e.clientX - d.x, dy = e.clientY - d.y;
@@ -995,9 +1433,15 @@ grid.addEventListener('click', e => {
   editing ? openEditor(i) : press(i, el);
 });
 grid.addEventListener('contextmenu', e => e.preventDefault());
+/* app icons come from the PC: show the plain glyph until the picture arrives, and keep it if none comes */
+document.addEventListener('load', e => { const t = e.target; if (t?.tagName === 'IMG' && t.parentNode?.classList?.contains('img')) t.parentNode.classList.add('ld') }, true);
+document.addEventListener('error', e => {
+  const t = e.target;
+  if (t?.tagName === 'IMG' && t.parentNode?.classList?.contains('img')) { t.parentNode.classList.add('nf'); if (grid.contains(t)) retryIcons() }
+}, true);
 
 /* ---------- key editor ---------- */
-const eLabel = $('#eLabel'), eType = $('#eType'), eFields = $('#eFields'), eText = $('#eText');
+const eLabel = $('#eLabel'), eType = $('#eType'), eSpan = $('#eSpan'), eFields = $('#eFields'), eText = $('#eText');
 let edI = -1, draft = null, autoL = '', fid = 0;
 function typeSelect(value, inStep) {
   const groups = {};
@@ -1005,14 +1449,46 @@ function typeSelect(value, inStep) {
   return h('select', { 'aria-label': '동작', value }, Object.entries(groups).map(([g, o]) => h('optgroup', { label: g }, o)));
 }
 eType.replaceChildren(...typeSelect('none').children);
+const DIRECT = /^(https?:|mailto:|shell:|ms-[\w-]+:|[a-z]:[\\/]|\\\\|%)/i;
+const appIcon = x => pcSt.status === 'on' ? h('span', { class: 'ic img' }, h('img', { src: iconUrl('app:' + x.id), alt: '', loading: 'lazy' }), svgEl('window')) : svgEl('window');
+function appField(f, a, onChange) {
+  const id = 'f' + ++fid;
+  const inp = h('input', { id, value: a.name || String(a.target || '').replace(/^find:/, '').split('|')[0], placeholder: '앱 이름으로 찾기, 또는 https:// 주소 · 폴더 경로', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+  const note = h('p', { class: 'hint' }), list = h('div', { class: 'apps' });
+  let apps = null;
+  const draw = () => {
+    const t = String(a.target || '');
+    note.textContent = t.startsWith('app:') ? `PC 앱 ‘${a.name}’을(를) 열어요.`
+      : t.startsWith('find:') ? `PC에서 이름에 ‘${t.slice(5).split('|')[0]}’이(가) 들어간 앱을 찾아서 열어요. 아래 목록에서 고르면 더 정확해요.`
+      : t ? (/^(https?|mailto):/i.test(t) ? `PC의 기본 브라우저로 ${t} 을(를) 열어요.` : `PC에서 ${t} 을(를) 열어요.`) : '아래에서 앱을 고르거나, 주소·경로를 적어 주세요.';
+    if (!apps) return;
+    const q = inp.value.trim().toLowerCase(), hits = (q && !DIRECT.test(q) ? apps.filter(x => x.name.toLowerCase().includes(q)) : apps).slice(0, 80);
+    list.replaceChildren(...(hits.length ? hits.map(x => h('button', { type: 'button', class: 'appb', 'aria-pressed': String(t === 'app:' + x.id),
+      onclick: () => { a.target = 'app:' + x.id; a.name = x.name; inp.value = x.name; draw(); onChange(f) } }, appIcon(x), h('span', {}, x.name)))
+      : [h('small', { class: 'hint' }, '목록에 없어요. 이름을 그대로 두면 누를 때 PC에서 찾아봐요.')]));
+  };
+  const load = fresh => {
+    list.replaceChildren(h('small', { class: 'hint' }, 'PC 앱 목록을 읽는 중…'));
+    pcApps(fresh).then(x => { apps = x; draw() }, e => { apps = null; list.replaceChildren(h('small', { class: 'hint' }, e.message)) });
+  };
+  inp.addEventListener('input', () => {
+    const v = inp.value.trim();
+    if (!v) { a.target = ''; a.name = '' } else if (DIRECT.test(v)) { a.target = v; a.name = '' } else { a.target = 'find:' + v; a.name = v }
+    draw(); onChange(f);
+  });
+  load(false); draw();
+  return h('div', { class: 'fld' }, h('label', { for: id }, f.l), inp, note, list,
+    pcSt.status === 'on' ? h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', onclick: () => load(true) }, '앱 목록 새로 읽기')) : null);
+}
 function fieldEl(f, a, onChange) {
+  if (f.t === 'app') return appField(f, a, onChange);
   const id = 'f' + ++fid; let c;
   if (f.t === 'select') {
     c = h('select', { id }, f.opts().map(([v, l]) => h('option', { value: v }, l)));
     c.value = a[f.k] ?? ''; if (c.selectedIndex < 0 && c.options.length) { c.selectedIndex = 0; a[f.k] = c.value }
   } else if (f.t === 'area') c = h('textarea', { id, rows: 3, placeholder: f.ph, value: a[f.k] ?? '' });
   else if (f.t === 'range') c = h('input', { id, type: 'range', min: 0, max: 1, step: .05, value: a[f.k] ?? .8 });
-  else if (f.t === 'number') c = h('input', { id, type: 'number', inputmode: 'numeric', value: a[f.k] ?? '' });
+  else if (f.t === 'number') c = h('input', { id, type: 'number', inputmode: 'decimal', value: a[f.k] ?? '' });
   else c = h('input', { id, type: f.type || 'text', placeholder: f.ph, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', value: a[f.k] ?? '' });
   const wrap = h('div', { class: 'fld' }, h('label', { for: id }, f.l), c);
   let chips;
@@ -1023,6 +1499,11 @@ function fieldEl(f, a, onChange) {
       : [h('small', { class: 'hint' }, st.status === 'on' ? '목록이 비어 있어요. 이름을 직접 적으세요.' : 'OBS에 연결하면 여기서 이름을 골라 넣을 수 있어요.')]));
   };
   if (f.list) { chips = h('div', { class: 'chips' }); wrap.append(chips); renderChips() }
+  if (f.presets) {
+    const pr = h('div', { class: 'chips' });
+    const draw = () => pr.replaceChildren(...f.presets.map(([v, l]) => h('button', { type: 'button', class: 'chip', title: v, 'aria-pressed': String(c.value.trim().toLowerCase() === v), onclick: () => { c.value = v; c.dispatchEvent(new Event('input')) } }, l)));
+    draw(); c.addEventListener('input', draw); wrap.append(pr);
+  }
   if (f.preview) wrap.append(h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', onclick: () => run({ ...a, type: 'sound' }, null).catch(e => toast(e.message)) }, '미리 듣기')));
   const upd = () => { a[f.k] = f.t === 'range' || f.t === 'number' ? Number(c.value) : c.value; if (chips) renderChips(); onChange(f) };
   c.addEventListener('input', upd); if (f.t === 'select') c.addEventListener('change', upd);
@@ -1047,21 +1528,24 @@ function renderSteps(box, a, onChange) {
       h('button', { type: 'button', class: 'ib', 'aria-label': `${i + 1}번째 단계 지우기`, onclick: () => { a.steps.splice(i, 1); redo() } }, svgEl('trash'))), body);
   }));
   box.replaceChildren(h('p', { class: 'hint' }, '위에서부터 차례로 실행해요. 사이에 ‘기다리기’를 넣을 수 있어요.'), list,
-    h('button', { type: 'button', class: 'btn', onclick: () => { a.steps.push({ type: 'obs_scene', scene: '' }); redo() } }, '단계 추가'));
+    h('button', { type: 'button', class: 'btn', onclick: () => { a.steps.push({ type: 'pc_keys', keys: '' }); redo() } }, '단계 추가'));
 }
 function onField(f) {
   const a = draft.action, d = A[a.type];
-  if (f && d.auto && ['scene', 'input', 'source', 'src', 'to'].includes(f.k)) {
-    const v = d.auto(a);
-    if (v && (!draft.label || draft.label === autoL)) { draft.label = autoL = v; eLabel.value = v }
+  if (f && d?.auto) { const v = d.auto(a); if (v && (!draft.label || draft.label === autoL)) { draft.label = autoL = v; eLabel.value = v } }
+  if (f && d?.autoIcon && !draft.img) {
+    const ic = d.autoIcon(a);
+    if (ic && (!draft.icon || draft.icon === d.icon || draft.icon === 'bolt' || d.icons?.includes(draft.icon))) { draft.icon = ic; eText.value = ic.startsWith('txt:') ? ic.slice(4) : ''; renderIcons() }
   }
-  if (f?.k === 'src' && !draft.img) { const sx = SFX[String(a.src).replace('builtin:', '')]; if (sx && (!draft.icon || Object.values(SFX).some(s => s.icon === draft.icon))) { draft.icon = sx.icon; renderIcons() } }
-  if (f?.k === 'to' && !draft.img && ['next', 'prev', 'folder'].includes(draft.icon)) { draft.icon = a.to === 'next' ? 'next' : a.to === 'prev' ? 'prev' : 'folder'; renderIcons() }
   preview();
 }
-function preview() { $('#pv').innerHTML = `<div class="key pv" style="--c:${safeColor(draft.color)};--fg:${fgOf(draft.color)}">${keyHTML(draft, {})}</div>` }
+function preview() { $('#pv').innerHTML = `<div class="key pv${draft.span === 2 ? ' w2' : ''}" style="--c:${safeColor(draft.color)};--fg:${fgOf(draft.color)}">${keyHTML(draft, {})}</div>` }
+const pickIcon = n => { draft.icon = n; draft.img = undefined; if (!n.startsWith('txt:')) eText.value = ''; renderIcons(); preview() };
 function renderIcons() {
-  $('#eIcons').replaceChildren(...Object.keys(ICONS).map(n => h('button', { type: 'button', class: 'ipick', 'aria-label': ICONS[n][0], title: ICONS[n][0], 'aria-pressed': String(!draft.img && draft.icon === n), onclick: () => { draft.icon = n; draft.img = undefined; eText.value = ''; renderIcons(); preview() } }, svgEl(n))));
+  const on = n => String(!draft.img && draft.icon === n);
+  $('#eIcons').replaceChildren(h('button', { type: 'button', class: 'ipick auto', title: '앱·사이트 아이콘을 저절로', 'aria-pressed': on('app'), onclick: () => pickIcon('app') }, '앱 아이콘'),
+    ...Object.keys(ICONS).map(n => h('button', { type: 'button', class: 'ipick', 'aria-label': ICONS[n][0], title: ICONS[n][0], 'aria-pressed': on(n), onclick: () => pickIcon(n) }, svgEl(n))));
+  $('#eEmoji').replaceChildren(...EMOJI.map(em => h('button', { type: 'button', class: 'ipick', 'aria-label': em, 'aria-pressed': on('txt:' + em), onclick: () => { pickIcon('txt:' + em); eText.value = em } }, em)));
 }
 function renderColors() {
   const cur = safeColor(draft.color);
@@ -1071,20 +1555,23 @@ function renderColors() {
 function openEditor(i) {
   const k = keyAt(i);
   edI = i; autoL = '';
-  draft = k ? JSON.parse(JSON.stringify(k)) : { id: uid(), label: '', icon: 'bolt', color: COLORS[0], action: { type: 'none' } };
+  draft = k ? JSON.parse(JSON.stringify(k)) : { id: uid(), label: '', icon: 'bolt', color: COLORS[0], span: 1, action: { type: 'none' } };
   $('#edT').textContent = k ? '키 편집' : '새 키 만들기';
   $('#eClear').hidden = !k;
-  eLabel.value = draft.label; eType.value = draft.action.type; eText.value = ICONS[draft.icon] ? '' : String(draft.icon || '').replace(/^txt:/, '');
+  eLabel.value = draft.label; eType.value = draft.action.type; eSpan.value = draft.span === 2 ? '2' : '1';
+  eText.value = ICONS[draft.icon] || draft.icon === 'app' ? '' : String(draft.icon || '').replace(/^txt:/, '');
   renderAction(eFields, draft.action, onField); renderIcons(); renderColors(); preview();
   ed.showModal();
 }
 eLabel.addEventListener('input', () => { draft.label = eLabel.value; preview() });
+eSpan.addEventListener('change', () => { draft.span = +eSpan.value; preview() });
 eType.addEventListener('change', () => {
   const t = eType.value, d = A[t], prev = A[draft.action.type];
   draft.action = { type: t, ...(d.init?.() || {}) };
-  if (!draft.img && (!draft.icon || draft.icon === prev?.icon || draft.icon === 'bolt')) { draft.icon = d.icon || 'bolt'; eText.value = '' }
+  if (!draft.img && (!draft.icon || draft.icon === prev?.icon || draft.icon === 'bolt' || prev?.icons?.includes(draft.icon))) { draft.icon = d.icon || 'bolt'; eText.value = '' }
   if (!draft.label || draft.label === autoL) { draft.label = autoL = d.label || ''; eLabel.value = draft.label }
-  renderAction(eFields, draft.action, onField); renderIcons(); preview();
+  if (t === 'clock' && draft.span !== 2) { draft.span = 2; eSpan.value = '2' }
+  renderAction(eFields, draft.action, onField); renderIcons(); onField({ k: 'type' });
 });
 eText.addEventListener('input', () => { const v = eText.value.trim(); draft.icon = v ? 'txt:' + v : A[draft.action.type]?.icon || 'bolt'; if (v) draft.img = undefined; renderIcons(); preview() });
 $('#eImgB').onclick = () => $('#eImg').click();
@@ -1097,46 +1584,63 @@ async function imgToData(file) {
   const url = URL.createObjectURL(file);
   try {
     const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(E('이미지를 읽지 못했어요')); i.src = url });
-    const S = 144, c = h('canvas', { width: S, height: S }), r = Math.max(S / im.naturalWidth, S / im.naturalHeight), w = im.naturalWidth * r, hh = im.naturalHeight * r;
+    const S = 192, c = h('canvas', { width: S, height: S }), r = Math.max(S / im.naturalWidth, S / im.naturalHeight), w = im.naturalWidth * r, hh = im.naturalHeight * r;
     c.getContext('2d').drawImage(im, (S - w) / 2, (S - hh) / 2, w, hh);
     const d = c.toDataURL('image/webp', .85); return d.startsWith('data:image/webp') ? d : c.toDataURL('image/png');
   } finally { URL.revokeObjectURL(url) }
 }
 $('#edF').addEventListener('submit', e => {
   e.preventDefault();
-  snapshot(); draft.label = draft.label.trim(); draft.action = cleanAction(draft.action);
-  cfg.pages[page].keys[edI] = draft; save(); ed.close(); paint(); refreshItems();
+  snapshot(); draft.label = draft.label.trim(); draft.action = cleanAction(draft.action); draft.span = draft.span === 2 ? 2 : 1;
+  const keys = cfg.pages[page].keys; keys[edI] = draft;
+  const covered = !makeRoom(keys, edI);
+  save(); ed.close(); renderGrid(); refreshItems();
+  if (covered) toast('빈 칸이 없어서 옆 키가 가려졌어요. 넓이를 1칸으로 하면 다시 보여요.', UNDO);
 });
-$('#eClear').onclick = () => { snapshot(); cfg.pages[page].keys[edI] = null; save(); ed.close(); paint(); toast('키를 비웠어요', UNDO) };
-for (const d of [ed, sd]) {
-  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close() });
-}
+$('#eClear').onclick = () => { snapshot(); cfg.pages[page].keys[edI] = null; save(); ed.close(); renderGrid(); toast('키를 비웠어요', UNDO) };
+for (const d of [ed, sd, pd, dd]) d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close() });
 
 /* ---------- settings ---------- */
 const sel = (el, a, b) => { el.replaceChildren(...Array.from({ length: b - a + 1 }, (_, i) => h('option', { value: a + i }, a + i))) };
 sel($('#gCols'), 2, 8); sel($('#gRows'), 1, 6);
+function fillPc() {
+  const s = pcSt.status, m = $('#pcMsg');
+  m.textContent = {
+    on: `연결됐어요 · ${pcSt.name || 'PC'}${pcSt.fake ? ' (시험 모드)' : ''}. ${pcSt.claudeAvail ? 'Claude 사용량도 읽고 있어요.' : '이 PC에는 Claude Code 로그인 기록이 없어서 Claude 사용량은 못 읽어요.'}`,
+    demo: '데모 모드예요. PC 도우미 없이 열려 있어서, PC 키를 누르면 무엇을 할지 알림으로만 보여 줘요. 아래 ‘켜는 법’대로 PC 도우미 주소로 열면 실제 PC가 움직여요.',
+    pin: `${pcSt.name || 'PC'} 도우미를 찾았어요. PIN을 넣어 연결하세요.`,
+    lost: LOST + ' 계속 다시 시도해요.',
+    checking: 'PC 도우미를 찾는 중이에요…',
+  }[s] || '';
+  m.dataset.s = s === 'on' ? 'on' : s === 'lost' ? 'error' : '';
+  $('#pcPin').hidden = s !== 'pin';
+  $('#pcRetry').hidden = s !== 'lost';
+  $('#pcForget').hidden = !pcTok || s === 'demo';
+  if (s === 'demo') $('#pcHow').open = true;
+}
 function fillConn() {
   const s = st.status, real = !cfg.demo;
   $('#oDemo').checked = cfg.demo;
   $('#oConn').textContent = real && (s === 'on' || s === 'connecting') ? '연결 끊기' : '연결';
   const m = $('#oMsg');
-  m.textContent = cfg.demo ? '데모 모드예요. 가상의 OBS(장면 5개, 마이크, 자막 등)로 키를 눌러 볼 수 있어요. 실제 OBS를 쓰려면 주소를 적고 ‘연결’을 누르세요.'
+  m.textContent = cfg.demo ? 'OBS 데모예요. 가상의 OBS(장면 5개, 마이크, 자막 등)로 방송 키를 눌러 볼 수 있어요. 실제 OBS를 쓰려면 주소를 적고 ‘연결’을 누르세요.'
     : s === 'on' ? `연결됐어요. OBS ${st.ver} · 장면 ${st.scenes.length}개 · 오디오 ${st.audio.length}개`
     : s === 'connecting' ? conn?.info || '연결하는 중이에요…' : s === 'error' ? conn?.info || '연결하지 못했어요.' : '연결되어 있지 않아요.';
   m.dataset.s = cfg.demo ? 'demo' : s;
 }
 function fillSettings() {
   $('#oHost').value = cfg.obs.host; $('#oPort').value = cfg.obs.port; $('#oPass').value = cfg.obs.password; $('#oAuto').checked = cfg.obs.auto;
-  $('#gCols').value = cfg.cols; $('#gRows').value = cfg.rows; $('#gHap').checked = cfg.haptics; $('#gRot').checked = cfg.rotate; $('#gWake').checked = cfg.wake;
+  $('#gCols').value = cfg.cols; $('#gRows').value = cfg.rows; $('#gHap').checked = cfg.haptics; $('#gRot').checked = cfg.rotate; $('#gWake').checked = cfg.wake; $('#gStrip').checked = cfg.strip;
   $('#gWake').disabled = !('wakeLock' in navigator);
   $('#httpsNote').hidden = location.protocol !== 'https:';
-  fillConn(); renderPages(); renderSounds();
+  fillPc(); fillConn(); renderPages(); renderSounds();
 }
 function openSettings() { fillSettings(); sd.showModal() }
 function renderPages() {
   $('#pList').replaceChildren(...cfg.pages.map((p, i) => {
     const inp = h('input', { value: p.name, maxlength: 30, 'aria-label': `${i + 1}페이지 이름`, onchange: () => { p.name = inp.value.trim() || `페이지 ${i + 1}`; save(); renderPager() } });
     return h('li', { class: 'prow' }, h('span', { class: 'n' }, i + 1), inp,
+      h('button', { type: 'button', class: 'ib', 'aria-label': `${i + 1}페이지를 앞으로`, disabled: i === 0, onclick: () => { snapshot(); const [x] = cfg.pages.splice(i, 1); cfg.pages.splice(i - 1, 0, x); if (page === i) page--; else if (page === i - 1) page++; save(); renderPages(); renderGrid() } }, svgEl('up')),
       h('button', { type: 'button', class: 'ib', 'aria-label': `${i + 1}페이지로 가기`, onclick: () => { sd.close(); goPage(i) } }, svgEl('next')),
       h('button', { type: 'button', class: 'ib', 'aria-label': `${i + 1}페이지 지우기`, disabled: cfg.pages.length < 2, onclick: () => { snapshot(); cfg.pages.splice(i, 1); page = clamp(page, 0, cfg.pages.length - 1); save(); renderPages(); renderGrid(); toast('페이지를 지웠어요', UNDO) } }, svgEl('trash')));
   }));
@@ -1148,7 +1652,11 @@ function renderSounds() {
   if (!soundsSaved) $('#sList').append(h('li', {}, h('span', { class: 'hint' }, '이 브라우저에서는 파일을 저장할 수 없어서, 새로 고치면 사라져요.')));
 }
 $('#setB').onclick = openSettings;
-$('#statB').onclick = openSettings;
+$('#statB').onclick = () => pcSt.status === 'pin' ? openPair() : openSettings();
+$('#obsB').onclick = openSettings;
+$('#pcPin').onclick = () => { sd.close(); openPair() };
+$('#pcRetry').onclick = () => pcCheck();
+$('#pcForget').onclick = () => { pcTok = ''; try { store?.removeItem(PCK) } catch {} pcSt.apps = null; pcCheck(); toast('이 기기의 PC 연결을 해제했어요') };
 $('#oConn').onclick = () => {
   if (!cfg.demo && (st.status === 'on' || st.status === 'connecting')) return conn.close();
   cfg.obs = { host: $('#oHost').value.trim() || 'localhost', port: clamp(+$('#oPort').value || 4455, 1, 65535), password: $('#oPass').value, auto: $('#oAuto').checked };
@@ -1158,6 +1666,7 @@ $('#oDemo').onchange = e => { cfg.demo = e.target.checked; save(); startConn() }
 $('#oAuto').onchange = e => { cfg.obs.auto = e.target.checked; save() };
 $('#gCols').onchange = e => { snapshot(); cfg.cols = +e.target.value; save(); renderGrid() };
 $('#gRows').onchange = e => { snapshot(); cfg.rows = +e.target.value; save(); renderGrid() };
+$('#gStrip').onchange = e => { cfg.strip = e.target.checked; save(); renderStrip() };
 $('#gHap').onchange = e => { cfg.haptics = e.target.checked; save() };
 $('#gRot').onchange = e => { cfg.rotate = e.target.checked; save(); layout() };
 $('#gWake').onchange = e => { cfg.wake = e.target.checked; save(); cfg.wake ? wake() : (wl?.release(), wl = null) };
@@ -1185,7 +1694,7 @@ $('#sFile').onchange = async e => {
   }
   e.target.value = ''; renderSounds(); toast('효과음 파일을 올렸어요. 키 편집 → 효과음에서 고르세요.');
 };
-const exportText = () => JSON.stringify({ ...cfg, obs: { ...cfg.obs, password: '' } });
+const exportText = () => JSON.stringify(shared());
 $('#bCopy').onclick = () => copyText(exportText()).then(() => toast('설정을 복사했어요. 다른 기기의 ‘붙여 넣어서 가져오기’에 넣으세요.'), e => toast(e.message));
 $('#bSave').onclick = () => {
   const d = new Date(), name = `streamdeck-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
@@ -1195,12 +1704,89 @@ $('#bSave').onclick = () => {
 function importCfg(text) {
   let n; try { n = normalize(JSON.parse(text)) } catch (e) { return toast('가져오지 못했어요: ' + (e instanceof SyntaxError ? '형식이 올바르지 않아요' : e.message)) }
   if (!n.obs.password) n.obs.password = cfg.obs.password;
-  snapshot(); cfg = n; page = 0; save(); sd.close(); renderGrid(); startConn(); toast('설정을 가져왔어요', UNDO);
+  snapshot(); cfg = n; page = 0; save(); sd.close(); renderGrid(); renderStrip(); startConn(); toast('설정을 가져왔어요', UNDO);
 }
 $('#bFileB').onclick = () => $('#bFile').click();
 $('#bFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) importCfg(await f.text()) };
 $('#bApply').onclick = () => importCfg($('#bText').value);
-$('#bReset').onclick = () => { snapshot(); cfg = defaults(); page = 0; save(); sd.close(); renderGrid(); startConn(); toast('처음 상태로 되돌렸어요', UNDO) };
+$('#bReset').onclick = () => { snapshot(); cfg = defaults(); page = 0; save(); sd.close(); renderGrid(); renderStrip(); startConn(); toast('처음 상태로 되돌렸어요', UNDO) };
+
+/* ---------- pairing with the PC helper ---------- */
+const pPin = $('#pPin'), pMsg = $('#pMsg');
+function openPair() {
+  if (pd.open) return;
+  document.querySelector('dialog[open]')?.close();
+  pMsg.hidden = true; pPin.value = ''; $('#pName').textContent = pcSt.name ? `‘${pcSt.name}’ PC의` : 'PC의';
+  pd.showModal(); pPin.focus();
+}
+pPin.addEventListener('input', () => { pPin.value = pPin.value.replace(/\D/g, '').slice(0, 6) });
+$('#pdF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pin = pPin.value.replace(/\D/g, ''), say = (t, s) => { pMsg.hidden = false; pMsg.textContent = t; pMsg.dataset.s = s };
+  if (pin.length !== 6) return say('PIN 6자리를 모두 넣어 주세요.', 'error');
+  say('연결하는 중…', '');
+  try {
+    const r = await fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }), cache: 'no-store' });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.token) throw E(d.error || 'PIN이 맞지 않아요.');
+    pcTok = d.token; try { store?.setItem(PCK, pcTok) } catch {}
+    pd.close(); await pcCheck();
+    toast(pcSt.status === 'on' ? `${pcSt.name || 'PC'}와 연결됐어요` : 'PC와 연결하지 못했어요. 다시 해 주세요.');
+  } catch (err) { say(err instanceof TypeError ? LOST : err.message, 'error'); pPin.select() }
+});
+
+/* ---------- dictation: text typed or spoken here, pasted on the PC ---------- */
+const dText = $('#dText'), SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null;
+const micUi = () => { $('#dMic').replaceChildren(svgEl('mic'), rec ? '멈추기' : '말하기') };
+if (SR && window.isSecureContext) {
+  $('#dMic').hidden = false; micUi();
+  $('#dHint').textContent = '‘말하기’를 누르거나 키보드의 마이크 버튼을 누르고 말하면 글자로 바뀌어요. 다 되면 ‘PC로 보내기’를 누르세요. PC에서 커서가 있는 곳에 입력돼요.';
+}
+$('#dMic').onclick = () => {
+  if (rec) return rec.stop();
+  const base = dText.value ? dText.value.replace(/\s*$/, ' ') : '';
+  rec = new SR(); rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = true;
+  rec.onresult = e => { let s = ''; for (const r of e.results) s += r[0].transcript; dText.value = base + s };
+  rec.onerror = e => toast(e.error === 'not-allowed' ? '마이크를 쓸 수 없어요. 브라우저의 마이크 권한을 확인하세요.' : '받아쓰기를 하지 못했어요');
+  rec.onend = () => { rec = null; micUi() };
+  try { rec.start() } catch { rec = null }
+  micUi();
+};
+dd.addEventListener('close', () => rec?.stop());
+async function sendText(enter) {
+  const t = dText.value;
+  if (!t.trim() && !enter) return toast('보낼 글이 없어요');
+  try {
+    const r = await pcDo('type', { text: t.trim() ? t : '', enter }, enter ? 'PC에 글을 입력하고 엔터 누르기' : 'PC에 글 입력하기');
+    if ($('#dClear').checked) dText.value = '';
+    if (!r?.demo) toast(enter ? 'PC에 입력하고 엔터를 눌렀어요' : 'PC에 입력했어요');
+  } catch (e) { toast(e.message) }
+}
+$('#dictB').onclick = () => { dd.showModal(); dText.focus() };
+$('#dSend').onclick = () => sendText(false);
+$('#dEnter').onclick = () => sendText(true);
+dText.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); sendText(false) } });
+
+/* ---------- photos: picked here, saved on the PC ---------- */
+$('#photoB').onclick = () => {
+  if (pcSt.status === 'pin') return openPair();
+  if (!pcReady()) return toast(LOST);
+  $('#photoF').click();
+};
+$('#photoF').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = '';
+  if (!files.length) return;
+  if (pcSt.status === 'demo') return toast(`데모 모드: 사진 ${files.length}장을 PC의 ‘사진 › 스트림덱’ 폴더에 저장하기`);
+  let n = 0, last = null;
+  for (const [i, f] of files.entries()) {
+    if (f.size > 40e6) { toast(`‘${f.name}’ 사진이 너무 커요 (40MB까지)`); continue }
+    toast(files.length > 1 ? `PC로 사진 보내는 중… (${i + 1}/${files.length})` : 'PC로 사진 보내는 중…');
+    try { last = await pcFetch('photo', { method: 'POST', raw: true, body: f, timeout: 180000, headers: { 'Content-Type': f.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(f.name || 'photo.jpg') } }); n++ }
+    catch (err) { return toast(err.message) }
+  }
+  if (n) toast(`${n > 1 ? `사진 ${n}장을` : '사진을'} PC의 ‘사진 › 스트림덱’ 폴더에 저장했어요` + (last?.copied ? `. ${n > 1 ? '마지막 사진은 ' : ''}클립보드에도 넣었어요 (Ctrl+V)` : ''));
+};
 
 /* ---------- small things ---------- */
 let toastT = 0;
@@ -1208,14 +1794,29 @@ function toast(msg, act) {
   const host = document.querySelector('dialog[open]') || document.body;
   if (toastEl.parentNode !== host) host.append(toastEl);
   toastEl.replaceChildren(...[h('span', {}, msg), act && h('button', { type: 'button', onclick: () => { toastEl.classList.remove('show'); act.fn() } }, act.label)].filter(Boolean));
-  toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), act ? 6000 : 3400);
+  toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), act ? 6000 : 3600);
 }
 let wl = null;
 async function wake() { if (!cfg.wake || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return; try { wl = await navigator.wakeLock.request('screen') } catch {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wake(); conn?.retry() } });
-$('#prevP').onclick = () => goPage(page - 1);
-$('#nextP').onclick = () => goPage(page + 1);
-$('#dots').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) goPage(+b.dataset.p) });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  wake(); conn?.retry();
+  if (pcSt.status === 'on' || pcSt.status === 'lost') pcCheck();
+});
+function expireAi() {
+  const now = Date.now(); let ch = false;
+  for (const p of cfg.pages) for (const k of p.keys) if (k?.until && k.until <= now) { k.until = 0; ch = true; toast(`${k.label || 'AI'} 다시 쓸 수 있어요`) }
+  if (ch) save();
+}
+let tickN = 0;
+setInterval(() => {
+  if (document.visibilityState !== 'visible') return;
+  tickN++;
+  expireAi(); paint(); renderStrip();
+  if (tickN % 2 === 0) { if (pcReady()) pcStats(); else if (pcSt.status === 'lost') pcCheck() }
+  if (tickN % 30 === 0) pcClaude();
+}, 1000);
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) goPage(+b.dataset.p); else if (e.target.closest('[data-add]')) addPage() });
 $('#editB').onclick = () => setEditing(true);
 $('#doneB').onclick = () => setEditing(false);
 const fsB = $('#fsB');
@@ -1228,15 +1829,18 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight' || e.key === 'PageDown') goPage(page + 1);
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') goPage(page - 1);
   else if (e.key === 'Escape' && editing) setEditing(false);
-  else if (/^[1-9]$/.test(e.key) && !editing && keyEls[+e.key - 1]) press(+e.key - 1, keyEls[+e.key - 1]);
+  else if (/^[1-9]$/.test(e.key) && !editing) { const el = keyEls[+e.key - 1]; if (el) press(+el.dataset.i, el) }
 });
-document.querySelectorAll('[data-ico]').forEach(b => { b.innerHTML = svgOf(b.dataset.ico) });
+$$('[data-ico]').forEach(b => { b.innerHTML = svgOf(b.dataset.ico) });
+$$('[data-tico]').forEach(b => b.prepend(svgEl(b.dataset.tico)));
 if (/^https?:$/.test(location.protocol) && window.top === window.self) document.head.append(h('link', { rel: 'manifest', href: 'manifest.webmanifest' }));
-const ro = new ResizeObserver(layout); ro.observe(stage);
+new ResizeObserver(layout).observe(stage);
 
 idb.all().then(list => { sounds = (list || []).map(s => ({ ...s, url: URL.createObjectURL(s.blob) })); if (sd.open) renderSounds() }, () => { soundsSaved = false });
-renderGrid(); startConn(); wake();
-if (firstRun) setTimeout(() => toast('데모 모드로 시작했어요. 실제 OBS는 오른쪽 위 연결 표시를 눌러 연결하세요.'), 400);
+renderGrid(); renderStrip(); startConn(); wake();
+pcCheck().then(() => {
+  if (firstRun && pcSt.status === 'demo') setTimeout(() => toast('데모 모드예요. PC에서 도우미(start-pc.bat)를 켜고 그 주소로 열면 실제 PC가 움직여요.'), 400);
+});
 }
 </script>
 </body>

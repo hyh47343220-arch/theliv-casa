@@ -1,0 +1,3 @@
+# PC helper state (PIN, paired-device tokens, saved layout, icon cache)
+streamdeck/pc-data/
+__pycache__/
