@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="스트림덱">
+<title>웹 스트림덱</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@500;600;700&display=swap">
+<style>
+/* VOICE   a tool pressed mid-broadcast: short labels, instant feedback, nothing decorative
+   IDEA    the page is the macro pad itself, a graphite faceplate holding backlit LCD keys
+   PICTURE the key grid, sized to fill the screen, sitting in its plate with a long soft shadow
+   COLOUR  graphite plate, key colours chosen per key, one tally red for on-air states
+   TYPE    IBM Plex Sans KR semibold on keys, tabular figures for clocks and counts */
+:root{color-scheme:dark;--bg:#0b0c0f;--ink:#eef0f3;--ink2:#9aa2ae;--line:#2a2e36;--field:#0f1115;--sheet:#15171c;
+  --tally:#ff3b30;--ok:#30d158;--wait:#ffb340;--focus:#64b5ff;--s:96px;--gap:12px}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg) radial-gradient(130% 90% at 50% -10%,#1d2027 0%,var(--bg) 62%) no-repeat;color:var(--ink);
+  font:15px/1.45 "IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+  overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.ico{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.bar{display:flex;align-items:center;gap:6px;padding:6px 8px;min-height:56px}
+.pager{display:flex;align-items:center;flex:1}
+#pname{font-weight:600;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+#pnum{color:var(--ink2);font-size:13px;padding:0 4px;white-space:nowrap}
+.tools{display:flex;align-items:center;gap:2px}
+.ib{display:inline-grid;place-items:center;width:44px;height:44px;flex:none;border:0;border-radius:12px;background:transparent;color:var(--ink)}
+.ib:hover{background:#ffffff10}
+.ib:disabled{opacity:.3;cursor:default}
+.ib .ico{width:22px;height:22px}
+.pill{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;margin-right:4px;border-radius:999px;border:1px solid var(--line);background:#ffffff08;font-size:13px;font-weight:600;white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:#6b7280;flex:none}
+.pill[data-s=on] i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.pill[data-s=demo] i{background:var(--wait)}
+.pill[data-s=connecting] i{background:var(--wait);animation:blink 1s infinite}
+.pill[data-s=error] i{background:var(--tally)}
+.pill .short{display:none}
+.editnote{display:none;color:var(--ink2);font-size:13px;white-space:nowrap}
+#doneB{display:none;height:40px;padding:0 18px;border:0;border-radius:10px;background:#f2f3f5;color:#111;font-weight:700}
+body.editing #doneB{display:inline-block}
+body.editing #editB,body.editing #statB,body.editing #fsB{display:none}
+@media (min-width:720px){body.editing .editnote{display:block}}
+@media (max-width:480px){.pill .long{display:none}.pill .short{display:inline}.pill{padding:0 10px}#fsB{display:none}}
+
+#stage{flex:1;position:relative;display:grid;place-items:center;overflow:hidden;touch-action:none}
+#plate{padding:calc(var(--gap)*1.25);border-radius:calc(var(--s)*.3);background:linear-gradient(180deg,#20232a,#121419);
+  box-shadow:inset 0 1px 0 #ffffff14,inset 0 -1px 0 #00000080,0 0 0 1px #000,0 40px 80px -30px #000}
+#grid{display:grid;grid-template-columns:repeat(var(--cols,5),var(--s));grid-auto-rows:var(--s);gap:var(--gap)}
+.key{position:relative;display:block;width:var(--s);height:var(--s);padding:0;border:0;border-radius:calc(var(--s)*.17);background:#050607;
+  box-shadow:inset 0 0 0 1px #2c3039,0 2px 0 #000;transition:transform .09s ease;outline-offset:3px;color:var(--fg,#fff)}
+.face{position:absolute;inset:calc(var(--s)*.05);border-radius:calc(var(--s)*.12);overflow:hidden;pointer-events:none;
+  background:linear-gradient(180deg,#ffffff26,#ffffff00 46%,#00000033),var(--c,#16181d);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--s)*.035);padding:calc(var(--s)*.06)}
+.key.empty .face{background:#0e1013;box-shadow:inset 0 0 0 1px #1d2026}
+.face .ico{width:calc(var(--s)*.36);height:calc(var(--s)*.36);flex:none}
+.face .txt{font-size:calc(var(--s)*.3);line-height:1;font-weight:700;white-space:nowrap}
+.face .txt.long{font-size:calc(var(--s)*.21)}
+.face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lbl{font-size:max(11px,calc(var(--s)*.13));font-weight:600;line-height:1.15;text-align:center;max-width:100%;overflow:hidden;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:keep-all;overflow-wrap:anywhere}
+.sub{font-size:max(10px,calc(var(--s)*.1));font-weight:700;line-height:1;padding:.3em .6em;border-radius:999px;background:#00000059;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sub:empty{display:none}
+.face.ws .ico{width:calc(var(--s)*.27);height:calc(var(--s)*.27)}
+.face.ws .lbl{-webkit-line-clamp:1}
+.face.pic{justify-content:flex-end;padding:0}
+.face.pic .lbl{position:relative;width:100%;max-width:none;padding:14% 6% 7%;background:linear-gradient(#0000,#000b);color:#fff}
+.face.pic .sub{position:absolute;top:6%;right:6%}
+.key.press{transform:scale(.93)}
+.key.hit .face::after{content:"";position:absolute;inset:0;background:#fff;animation:hit .3s forwards}
+.key.on .face{box-shadow:inset 0 0 0 calc(var(--s)*.035) var(--tally),0 0 calc(var(--s)*.16) #ff3b3070}
+.key.act .face{box-shadow:inset 0 0 0 calc(var(--s)*.035) #fff}
+.key.live .face{--c:#c4161c;animation:pulse 1.8s ease-in-out infinite}
+.key.live .sub{background:#fff;color:#c4161c}
+.key.warn .face{--c:#3d1215;color:#ffb4ae}
+.key.warn .sub{background:var(--tally);color:#fff}
+.key.dim .face,.key.nc .face{filter:saturate(.35) brightness(.6)}
+.key.nc::before{content:"";position:absolute;z-index:1;top:calc(var(--s)*.11);right:calc(var(--s)*.11);width:calc(var(--s)*.07);height:calc(var(--s)*.07);border-radius:50%;background:#8b929d}
+.key.err{animation:shake .32s}
+body.editing .key:not(.pv)::after{content:"";position:absolute;inset:-4px;border:2px dashed #ffffff3d;border-radius:calc(var(--s)*.2);pointer-events:none}
+body.editing .key.empty:not(.pv) .face::before{content:"+";font-size:calc(var(--s)*.42);font-weight:300;color:#ffffff4d}
+.key.lift{opacity:.25}
+body.editing .key.over::after{border:2px solid var(--focus)}
+.ghost{position:fixed;left:0;top:0;z-index:50;pointer-events:none;box-shadow:0 24px 48px #000c}
+#dots{display:flex;justify-content:center;padding:0 0 8px}
+#dots button{width:30px;height:26px;border:0;background:none;display:grid;place-items:center}
+#dots i{width:7px;height:7px;border-radius:4px;background:#ffffff40;transition:width .2s}
+#dots [aria-current] i{width:20px;background:#fff}
+@media (max-height:480px){#dots{display:none}.bar{min-height:48px;padding-block:2px}}
+@keyframes hit{from{opacity:.4}to{opacity:0}}
+@keyframes pulse{50%{filter:brightness(1.3)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@keyframes blink{50%{opacity:.3}}
+
+dialog{width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 24px);padding:0;border:1px solid var(--line);border-radius:18px;
+  background:var(--sheet);color:var(--ink);box-shadow:0 30px 80px #000c;-webkit-user-select:text;user-select:text}
+dialog::backdrop{background:#000000b3}
+.sheet{display:flex;flex-direction:column;max-height:calc(100dvh - 26px)}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 8px 4px 20px}
+.dh h2{font-size:18px;margin:0}
+.dbody{padding:0 20px 18px;overflow:auto;overscroll-behavior:contain}
+.df{display:flex;gap:8px;align-items:center;padding:12px 20px;border-top:1px solid var(--line)}
+.sp{flex:1}
+section{padding:14px 0;border-top:1px solid var(--line)}
+section:first-child{border-top:0}
+h3{font-size:15px;margin:0 0 6px}
+.hint{color:var(--ink2);font-size:13px;margin:4px 0 8px}
+.fld{display:grid;gap:6px;margin:12px 0}
+.fld>label,.lab{font-size:13px;color:var(--ink2);font-weight:600}
+input:not([type=checkbox]):not([type=range]):not([type=color]),select,textarea{width:100%;min-height:44px;padding:9px 12px;font-size:16px;
+  background:var(--field);border:1px solid #2f3440;border-radius:10px;-webkit-user-select:text;user-select:text}
+textarea{resize:vertical;min-height:84px}
+input[type=range]{width:100%;height:44px;accent-color:#fff}
+input[type=color]{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:none}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #343a46;background:#20242c;font-weight:600;font-size:15px}
+.btn:hover{background:#262b34}
+.btn.pri{background:#f2f3f5;color:#111;border-color:#f2f3f5}
+.btn.danger{color:#ff7b72;border-color:#4a2522;background:#251615}
+.msg{font-size:13px;margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#ffffff0a;color:var(--ink2)}
+.msg[data-s=on]{color:#7ee2a0}.msg[data-s=error]{color:#ff8a80}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid #343a46;background:#1b1e25;font-size:14px}
+.chip[aria-pressed=true]{background:#f2f3f5;color:#111}
+.edtop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;padding-top:6px}
+.pv{--s:104px}
+.edtop .fld{margin:6px 0}
+fieldset{border:0;padding:0;margin:14px 0 0}
+legend{font-size:13px;color:var(--ink2);font-weight:600;padding:0;margin-bottom:6px}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px}
+.ipick{height:44px;border-radius:10px;border:1px solid transparent;background:#1b1e25;display:grid;place-items:center}
+.ipick .ico{width:22px;height:22px}
+.ipick[aria-pressed=true]{border-color:var(--focus);background:#1d3049}
+.swatches{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sw{width:44px;height:44px;border-radius:50%;border:4px solid var(--sheet);box-shadow:0 0 0 1px #3a404c}
+.sw[aria-pressed=true]{box-shadow:0 0 0 2px #fff}
+.picrow{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:10px}
+.picrow .fld{margin:0;flex:1 1 140px}
+.steps{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px}
+.step{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#101216}
+.stephd{display:flex;align-items:center;gap:4px}
+.stephd .n{width:20px;text-align:center;color:var(--ink2);font-weight:700}
+.stephd select{flex:1}
+.step .fld{margin:8px 0 2px}
+.plist{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:6px}
+.prow{display:flex;align-items:center;gap:4px}
+.prow .n{width:22px;color:var(--ink2);font-weight:700;text-align:center}
+.slist{list-style:none;margin:0 0 8px;padding:0;display:grid;gap:4px}
+.slist li{display:flex;align-items:center;gap:6px;padding-left:12px;border-radius:10px;background:#ffffff08}
+.slist span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.usage{margin:0;padding-left:18px;color:var(--ink2);font-size:13px}
+.usage li{margin:3px 0}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));z-index:100;display:flex;align-items:center;gap:12px;
+  max-width:calc(100vw - 32px);padding:10px 12px 10px 16px;border-radius:12px;background:#f2f3f5;color:#111;font-size:14px;font-weight:600;
+  box-shadow:0 12px 30px #0009;opacity:0;transform:translate(-50%,16px);transition:opacity .2s,transform .2s;pointer-events:none}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#toast button{flex:none;min-height:36px;padding:0 12px;border:0;border-radius:8px;background:#111;color:#fff;font-weight:700}
+@media (max-width:420px){.dbody{padding:0 14px 16px}.df{padding:10px 14px}.dh{padding-left:14px}.pv{--s:88px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="pager">
+      <button class="ib" id="prevP" type="button" aria-label="이전 페이지" data-ico="prev"></button>
+      <span id="pname"></span><span id="pnum" class="num"></span>
+      <button class="ib" id="nextP" type="button" aria-label="다음 페이지" data-ico="next"></button>
+    </div>
+    <span class="editnote">편집 중 · 키를 눌러 바꾸고, 끌어서 자리를 옮겨요</span>
+    <div class="tools">
+      <button class="pill" id="statB" type="button"><i></i><span class="long"></span><span class="short"></span></button>
+      <button class="ib" id="editB" type="button" aria-pressed="false" aria-label="키 편집" title="키 편집" data-ico="pencil"></button>
+      <button class="ib" id="fsB" type="button" aria-label="전체 화면" title="전체 화면" data-ico="expand"></button>
+      <button class="ib" id="setB" type="button" aria-label="설정" title="설정" data-ico="sliders"></button>
+      <button id="doneB" type="button">완료</button>
+    </div>
+  </header>
+  <main id="stage"><div id="plate"><div id="grid"></div></div></main>
+  <nav id="dots" aria-label="페이지"></nav>
+</div>
+
+<dialog id="ed" aria-labelledby="edT">
+  <form class="sheet" id="edF">
+    <div class="dh"><h2 id="edT">키 편집</h2><button class="ib" type="button" data-close aria-label="닫기" data-ico="close"></button></div>
+    <div class="dbody">
+      <div class="edtop">
+        <div id="pv"></div>
+        <div>
+          <div class="fld"><label for="eLabel">이름</label><input id="eLabel" maxlength="40" autocomplete="off" placeholder="키에 보일 글자"></div>
+          <div class="fld"><label for="eType">동작</label><select id="eType"></select></div>
+        </div>
+      </div>
+      <div id="eFields"></div>
+      <fieldset><legend>아이콘</legend>
+        <div class="icons" id="eIcons"></div>
+        <div class="picrow">
+          <div class="fld"><label for="eText">아이콘 대신 글자</label><input id="eText" maxlength="4" autocomplete="off" placeholder="예: A, 1, ★"></div>
+          <button class="btn" type="button" id="eImgB">이미지 넣기</button>
+          <button class="btn" type="button" id="eImgX">이미지 빼기</button>
+          <input type="file" id="eImg" accept="image/*" hidden>
+        </div>
+      </fieldset>
+      <fieldset><legend>색</legend><div class="swatches" id="eColors"></div></fieldset>
+    </div>
+    <div class="df">
+      <button class="btn danger" type="button" id="eClear">키 비우기</button><span class="sp"></span>
+      <button class="btn" type="button" data-close>취소</button>
+      <button class="btn pri" type="submit">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="sd" aria-labelledby="sdT">
+  <div class="sheet">
+    <div class="dh"><h2 id="sdT">설정</h2><button class="ib" type="button" data-close aria-label="닫기" data-ico="close"></button></div>
+    <div class="dbody">
+      <section>
+        <h3>사용법</h3>
+        <ul class="usage">
+          <li>키를 누르면 실행돼요. 길게 누르면 그 키를 바로 고칠 수 있어요.</li>
+          <li>옆으로 밀거나 ← → 키로 페이지를 넘겨요. PC에서는 숫자 1~9로 키를 눌러요.</li>
+          <li>연필 버튼으로 편집 모드를 켜면 키를 끌어서 자리를 바꿀 수 있어요.</li>
+        </ul>
+      </section>
+      <section>
+        <h3>OBS 연결</h3>
+        <p class="hint">OBS 28 이상에서 도구 → WebSocket 서버 설정 → ‘WebSocket 서버 사용’을 켜고, ‘연결 정보 표시’에 나오는 IP·포트·비밀번호를 적으세요. 이 기기가 OBS를 켠 PC라면 주소는 localhost예요.</p>
+        <div class="row2">
+          <div class="fld"><label for="oHost">주소</label><input id="oHost" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="localhost 또는 192.168.0.10"></div>
+          <div class="fld"><label for="oPort">포트</label><input id="oPort" inputmode="numeric" autocomplete="off" placeholder="4455"></div>
+        </div>
+        <div class="fld"><label for="oPass">비밀번호</label><input id="oPass" type="password" autocomplete="off" placeholder="인증을 껐다면 비워 두세요"></div>
+        <label class="chk"><input type="checkbox" id="oAuto"> 화면을 열 때 자동으로 연결</label>
+        <label class="chk"><input type="checkbox" id="oDemo"> 데모 모드 (OBS 없이 가상으로 체험)</label>
+        <div class="btns"><button class="btn pri" type="button" id="oConn">연결</button></div>
+        <p class="msg" id="oMsg" role="status"></p>
+        <p class="hint" id="httpsNote" hidden>지금 이 화면은 https 주소로 열려 있어서, 브라우저가 PC의 OBS로 가는 연결(ws://)을 막을 수 있어요. 막히면 streamdeck/index.html 파일을 PC에서 직접 열거나, PC에서 띄운 http 주소로 여세요.</p>
+      </section>
+      <section>
+        <h3>키 배열</h3>
+        <div class="row2" style="grid-template-columns:1fr 1fr">
+          <div class="fld"><label for="gCols">가로 칸</label><select id="gCols"></select></div>
+          <div class="fld"><label for="gRows">세로 칸</label><select id="gRows"></select></div>
+        </div>
+        <p class="hint">칸을 줄여도 키는 지워지지 않고, 다시 늘리면 돌아와요.</p>
+        <label class="chk"><input type="checkbox" id="gRot"> 폰을 세로로 들면 배열도 세로로 돌리기</label>
+        <label class="chk"><input type="checkbox" id="gHap"> 누를 때 진동 (지원하는 폰만)</label>
+        <label class="chk"><input type="checkbox" id="gWake"> 이 화면이 꺼지지 않게 하기</label>
+      </section>
+      <section>
+        <h3>페이지</h3>
+        <ol class="plist" id="pList"></ol>
+        <button class="btn" type="button" id="pAdd">페이지 추가</button>
+      </section>
+      <section>
+        <h3>OBS에서 키 자동 만들기</h3>
+        <p class="hint">연결된 OBS의 장면과 오디오 소스로 새 페이지를 만들어요.</p>
+        <div class="btns"><button class="btn" type="button" id="aScenes">장면 키 만들기</button><button class="btn" type="button" id="aAudio">오디오 키 만들기</button></div>
+      </section>
+      <section>
+        <h3>내 효과음 파일</h3>
+        <p class="hint">MP3·WAV 파일을 올리면 ‘효과음’ 키에서 고를 수 있어요. 이 브라우저에만 저장돼요.</p>
+        <ul class="slist" id="sList"></ul>
+        <button class="btn" type="button" id="sFileB">파일 올리기</button>
+        <input type="file" id="sFile" accept="audio/*" multiple hidden>
+      </section>
+      <section>
+        <h3>백업</h3>
+        <p class="hint">키 배치를 다른 기기로 옮길 때 써요. 비밀번호와 올린 효과음 파일은 백업에 들어가지 않아요.</p>
+        <div class="btns">
+          <button class="btn" type="button" id="bCopy">설정 복사</button>
+          <button class="btn" type="button" id="bSave">파일로 저장</button>
+          <button class="btn" type="button" id="bFileB">백업 파일 열기</button>
+          <input type="file" id="bFile" accept=".json,application/json" hidden>
+        </div>
+        <details><summary>붙여 넣어서 가져오기</summary>
+          <textarea id="bText" rows="4" aria-label="백업 내용" placeholder="복사해 둔 설정을 여기에 붙여 넣으세요"></textarea>
+          <div class="btns"><button class="btn" type="button" id="bApply">가져오기</button></div>
+        </details>
+        <div class="btns"><button class="btn danger" type="button" id="bReset">처음 상태로 되돌리기</button></div>
+      </section>
+    </div>
+  </div>
+</dialog>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+'use strict';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const uid = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const E = m => new Error(m);
+const SEP = '\u0001';
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag); let val;
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'value') val = v;
+    else if (typeof v === 'function') el.addEventListener(k.replace(/^on/, ''), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat(2)) if (c != null && c !== false) el.append(c instanceof Node ? c : String(c));
+  if (val !== undefined) el.value = val;
+  return el;
+}
+
+/* ---------- icons ---------- */
+const ICONS = {
+  scene: ['화면', '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],
+  camera: ['카메라', '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10.5l6-3.5v10l-6-3.5z"/>'],
+  share: ['화면 공유', '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 13V7.5M9.5 10l2.5-2.5 2.5 2.5M8 20h8"/>'],
+  home: ['시작', '<path d="M3 11l9-7 9 7"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5h4v5"/>'],
+  coffee: ['휴식', '<path d="M4 9h12v4.5A5.5 5.5 0 0 1 10.5 19h-1A5.5 5.5 0 0 1 4 13.5z"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16M8 3.5V6M12 3.5V6"/>'],
+  flag: ['끝', '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4.5L17 13H5"/>'],
+  live: ['방송', '<circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/>'],
+  record: ['녹화', '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>'],
+  pause: ['일시정지', '<path d="M9 5.5v13M15 5.5v13" stroke-width="3"/>'],
+  play: ['재생', '<path d="M7.5 4.5l12 7.5-12 7.5z"/>'],
+  stop: ['정지', '<rect x="6" y="6" width="12" height="12" rx="2"/>'],
+  mic: ['마이크', '<rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>'],
+  'mic-off': ['마이크 끔', '<path d="M15 9.5v-4a3 3 0 0 0-5.6-1.5M9 9v2a3 3 0 0 0 4.8 2.4M18.5 11a6.5 6.5 0 0 1-1.3 3.9M5.5 11a6.5 6.5 0 0 0 10 5.5M12 17.5V21M8.5 21h7M3 3l18 18"/>'],
+  volume: ['소리', '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6a8 8 0 0 1 0 12"/>'],
+  mute: ['소리 끔', '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>'],
+  eye: ['보이기', '<path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'],
+  'eye-off': ['숨기기', '<path d="M10.6 5.6a10 10 0 0 1 1.4-.1c6.5 0 10 6.5 10 6.5a17 17 0 0 1-2.7 3.4M6.3 6.8C3.6 8.5 2 12 2 12s3.5 6.5 10 6.5a9.5 9.5 0 0 0 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/>'],
+  layers: ['소스', '<path d="M12 3.5l9 4.5-9 4.5-9-4.5z"/><path d="M3 12.5l9 4.5 9-4.5M3 16.5l9 4.5 9-4.5"/>'],
+  replay: ['리플레이', '<path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.5"/><path d="M3.5 3.5v5h5"/><path d="M10.5 9v6l4.5-3z" fill="currentColor"/>'],
+  music: ['음악', '<path d="M9 18V5.5l11-2V16"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'],
+  bell: ['종', '<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 21h4"/>'],
+  check: ['정답', '<path d="M5 12.5l4.5 4.5L19 7.5"/>'],
+  x: ['오답', '<path d="M6 6l12 12M18 6L6 18"/>'],
+  party: ['축하', '<path d="M3.5 20.5l4.5-13 8.5 8.5z"/><path d="M14 3.5v2M19 8.5l2-.5M16.5 6l2-2M11 6.5l.5 1M17.5 12l1 .5"/>'],
+  drum: ['드럼', '<ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v7c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/><path d="M3.5 3l7 5M20.5 3l-7 5"/>'],
+  megaphone: ['확성기', '<path d="M3.5 10.5v3a1 1 0 0 0 1 1H7l9.5 5v-15L7 9.5H4.5a1 1 0 0 0-1 1z"/><path d="M7 14.5l1.5 5h3L10 15.6M19.5 9.5v5"/>'],
+  star: ['별', '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/>'],
+  wind: ['바람', '<path d="M3 8.5h10.5a3 3 0 1 0-3-3M3 12.5h15a3 3 0 1 1-3 3M3 16.5h6"/>'],
+  heart: ['하트', '<path d="M12 20s-8-4.9-8-10.8a4.4 4.4 0 0 1 8-2.6 4.4 4.4 0 0 1 8 2.6C20 15.1 12 20 12 20z"/>'],
+  timer: ['스톱워치', '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5v-4M9.5 2.5h5M12 2.5V6M18.5 6.5L20 5"/>'],
+  hash: ['카운터', '<path d="M5 9h14M5 15h14M10 4L8.5 20M15.5 4L14 20"/>'],
+  link: ['링크', '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'],
+  copy: ['복사', '<rect x="8.5" y="8.5" width="12" height="12" rx="2"/><path d="M15.5 8.5v-3a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h3"/>'],
+  chat: ['채팅', '<path d="M4 5h16v11H9.5L4 20.5z"/><path d="M8 9.5h8M8 12.5h5"/>'],
+  phone: ['전화', '<path d="M5 3.5h3.5l2 5-2.5 1.5a11 11 0 0 0 6 6l1.5-2.5 5 2v3.5a2 2 0 0 1-2 2A16.5 16.5 0 0 1 3 5.5a2 2 0 0 1 2-2z"/>'],
+  gift: ['선물', '<rect x="3.5" y="8" width="17" height="4" rx="1"/><path d="M5.5 12v8.5h13V12M12 8v12.5M12 8C10.5 4 7 3.5 7 6s3 2 5 2zM12 8c1.5-4 5-4.5 5-2s-3 2-5 2z"/>'],
+  bolt: ['번개', '<path d="M13 2.5L4.5 14H11l-1 7.5L18.5 10H12z"/>'],
+  keyboard: ['단축키', '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9"/>'],
+  code: ['코드', '<path d="M8.5 7l-5 5 5 5M15.5 7l5 5-5 5"/>'],
+  stack: ['여러 동작', '<rect x="3" y="3" width="13" height="13" rx="2"/><path d="M20 8v10a2 2 0 0 1-2 2H8"/>'],
+  folder: ['폴더', '<path d="M3 6.5a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
+  next: ['다음', '<path d="M9 5l7 7-7 7"/>'],
+  prev: ['이전', '<path d="M15 5l-7 7 7 7"/>'],
+};
+const UIC = {
+  pencil: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  sliders: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+  close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+};
+const svgOf = n => { const p = ICONS[n]?.[1] ?? UIC[n]; return p ? `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${p}</svg>` : '' };
+const svgEl = n => { const t = document.createElement('template'); t.innerHTML = svgOf(n); return t.content.firstChild };
+const iconHTML = n => ICONS[n] ? svgOf(n) : n ? `<span class="txt">${esc(String(n).replace(/^txt:/, ''))}</span>` : '';
+const COLORS = ['#2a2f37', '#d92d2d', '#e8701a', '#d9a21b', '#1f9d55', '#0f8b8d', '#2563eb', '#4f46e5', '#8b3fd9', '#d6337f', '#8a5a35', '#e9ecef'];
+const safeColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : COLORS[0];
+const fgOf = c => { const n = parseInt(safeColor(c).slice(1), 16), l = (.299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255)) / 255; return l > .62 ? '#111' : '#fff' };
+
+/* ---------- sounds (synthesised, played on this device) ---------- */
+let AC = null, NB = null;
+function actx() {
+  if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (!C) throw E('이 브라우저는 소리를 낼 수 없어요'); AC = new C() }
+  if (AC.state !== 'running') AC.resume().catch(() => {});
+  return AC;
+}
+function noiseBuf(c) {
+  if (!NB) { NB = c.createBuffer(1, c.sampleRate * 3, c.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1 }
+  return NB;
+}
+function tone(o, t, f, dur, { type = 'sine', vol = .4, attack = .005, slide, hold } = {}) {
+  const c = o.context, os = c.createOscillator(), g = c.createGain();
+  os.type = type; os.frequency.setValueAtTime(f, t); if (slide) os.frequency.exponentialRampToValueAtTime(slide, t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + attack);
+  if (hold) { g.gain.setValueAtTime(vol, t + dur - .05); g.gain.linearRampToValueAtTime(0, t + dur) } else g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  os.connect(g); g.connect(o); os.start(t); os.stop(t + dur + .05);
+}
+function burst(o, t, dur, { vol = .3, f = 2000, q = 1, type = 'bandpass' } = {}) {
+  const c = o.context, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+  s.buffer = noiseBuf(c); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .003); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(fl); fl.connect(g); g.connect(o); s.start(t, Math.random()); s.stop(t + dur + .02);
+}
+const SFX = {
+  dingdong: { name: '띵동', icon: 'bell', len: 1.7, play(o, t) { tone(o, t, 659.25, 1.1, { vol: .5 }); tone(o, t, 1318.5, .5, { vol: .08 }); tone(o, t + .5, 523.25, 1.2, { vol: .5 }); tone(o, t + .5, 1046.5, .6, { vol: .08 }) } },
+  correct: { name: '딩동댕', icon: 'check', len: 1.8, play(o, t) { [523.25, 659.25, 783.99].forEach((f, i) => { tone(o, t + i * .24, f, i === 2 ? 1.3 : .6, { vol: .45, type: 'triangle' }); tone(o, t + i * .24, f * 2, .3, { vol: .06 }) }) } },
+  wrong: { name: '땡', icon: 'x', len: 1.6, play(o, t) { tone(o, t, 196, 1.5, { vol: .55, type: 'triangle' }); tone(o, t, 541, .9, { vol: .12 }); tone(o, t, 1058, .4, { vol: .05 }) } },
+  applause: { name: '박수', icon: 'party', len: 3, play(o, t) { for (let i = 0; i < 240; i++) { const d = Math.random() * 2.7, env = d < .3 ? d / .3 : d > 2 ? (2.7 - d) / .7 : 1; burst(o, t + d, .05 + Math.random() * .05, { vol: .05 + .3 * env, f: 1100 + Math.random() * 2400, q: .9 }) } } },
+  drumroll: { name: '두구두구', icon: 'drum', len: 3.6, play(o, t) { const n = 34; for (let i = 0; i < n; i++) { const at = t + i * .052, v = .15 + .35 * i / n; burst(o, at, .08, { vol: v, f: 700, q: .8 }); tone(o, at, 120, .09, { vol: v * .6 }) } const e = t + n * .052 + .03; burst(o, e, 1.8, { vol: .55, f: 5000, q: .3, type: 'highpass' }); tone(o, e, 70, .6, { vol: .8 }) } },
+  airhorn: { name: '에어혼', icon: 'megaphone', len: 1.9, play(o, t) { [[0, .3], [.38, .3], [.76, .95]].forEach(([d, l]) => [415, 420, 830].forEach((f, j) => tone(o, t + d, f, l, { type: 'sawtooth', vol: j === 2 ? .04 : .11, attack: .02, slide: f * .97, hold: true }))) } },
+  pop: { name: '뿅', icon: 'star', len: .5, play(o, t) { tone(o, t, 1500, .28, { vol: .45, slide: 280 }) } },
+  whoosh: { name: '휙', icon: 'wind', len: .9, play(o, t) {
+    const c = o.context, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+    s.buffer = noiseBuf(c); fl.type = 'bandpass'; fl.Q.value = 1.5;
+    fl.frequency.setValueAtTime(250, t); fl.frequency.exponentialRampToValueAtTime(3500, t + .4); fl.frequency.exponentialRampToValueAtTime(600, t + .8);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.7, t + .35); g.gain.exponentialRampToValueAtTime(.0001, t + .85);
+    s.connect(fl); fl.connect(g); g.connect(o); s.start(t); s.stop(t + .9);
+  } },
+};
+function playSfx(name, vol = .8) {
+  const sx = SFX[name]; if (!sx) throw E('소리를 찾을 수 없어요');
+  const c = actx(), g = c.createGain(); g.gain.value = vol; g.connect(c.destination);
+  sx.play(g, c.currentTime + .03);
+  return { len: sx.len, stop: () => { try { g.disconnect() } catch {} } };
+}
+
+/* user sound files, kept in IndexedDB */
+let sounds = [], soundsSaved = true;
+const idb = (() => {
+  let dbp;
+  const open = () => dbp ??= new Promise((res, rej) => { const r = indexedDB.open('web-streamdeck', 1); r.onupgradeneeded = () => r.result.createObjectStore('sounds', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) });
+  const tx = (mode, fn) => open().then(db => new Promise((res, rej) => { const t = db.transaction('sounds', mode), r = fn(t.objectStore('sounds')); t.oncomplete = () => res(r.result); t.onerror = () => rej(t.error) }));
+  return { all: () => tx('readonly', s => s.getAll()), put: v => tx('readwrite', s => s.put(v)), del: id => tx('readwrite', s => s.delete(id)) };
+})();
+
+/* ---------- SHA-256 + OBS auth (works without crypto.subtle, e.g. on plain http) ---------- */
+const sha256 = (() => {
+  const K = [], H = [];
+  for (let n = 2, c = 0; c < 64; n++) {
+    let p = true; for (let d = 2; d * d <= n; d++) if (n % d === 0) { p = false; break }
+    if (p) { if (c < 8) H[c] = (Math.sqrt(n) % 1) * 4294967296 | 0; K[c++] = (Math.cbrt(n) % 1) * 4294967296 | 0 }
+  }
+  return bytes => {
+    const l = bytes.length, nb = ((l + 72) >> 6) << 6, m = new Uint8Array(nb), dv = new DataView(m.buffer), w = new Int32Array(64), hh = H.slice();
+    m.set(bytes); m[l] = 0x80; dv.setUint32(nb - 4, (l * 8) >>> 0); dv.setUint32(nb - 8, Math.floor(l / 0x20000000));
+    for (let i = 0; i < nb; i += 64) {
+      for (let t = 0; t < 16; t++) w[t] = dv.getInt32(i + t * 4);
+      for (let t = 16; t < 64; t++) {
+        const a = w[t - 15], b = w[t - 2];
+        w[t] = (w[t - 16] + ((a >>> 7 | a << 25) ^ (a >>> 18 | a << 14) ^ (a >>> 3)) + w[t - 7] + ((b >>> 17 | b << 15) ^ (b >>> 19 | b << 13) ^ (b >>> 10))) | 0;
+      }
+      let [v0, v1, v2, v3, v4, v5, v6, v7] = hh;
+      for (let t = 0; t < 64; t++) {
+        const t1 = (v7 + ((v4 >>> 6 | v4 << 26) ^ (v4 >>> 11 | v4 << 21) ^ (v4 >>> 25 | v4 << 7)) + ((v4 & v5) ^ (~v4 & v6)) + K[t] + w[t]) | 0;
+        const t2 = (((v0 >>> 2 | v0 << 30) ^ (v0 >>> 13 | v0 << 19) ^ (v0 >>> 22 | v0 << 10)) + ((v0 & v1) ^ (v0 & v2) ^ (v1 & v2))) | 0;
+        v7 = v6; v6 = v5; v5 = v4; v4 = (v3 + t1) | 0; v3 = v2; v2 = v1; v1 = v0; v0 = (t1 + t2) | 0;
+      }
+      [v0, v1, v2, v3, v4, v5, v6, v7].forEach((x, k) => { hh[k] = (hh[k] + x) | 0 });
+    }
+    const out = new Uint8Array(32), od = new DataView(out.buffer); hh.forEach((x, k) => od.setInt32(k * 4, x)); return out;
+  };
+})();
+const b64 = u8 => btoa(String.fromCharCode(...u8));
+const utf8 = s => new TextEncoder().encode(s);
+const obsAuth = (pw, salt, ch) => b64(sha256(utf8(b64(sha256(utf8(pw + salt))) + ch)));
+
+/* ---------- OBS WebSocket v5 client ---------- */
+function obsClient(o) {
+  const L = {}, pend = new Map(); let ws = null, seq = 0, want = false, tries = 0, rt = 0;
+  const api = { kind: 'obs', status: 'off', info: '' };
+  const emit = (ev, d) => (L[ev] || []).forEach(f => f(d));
+  const set = (s, info = '') => { api.status = s; api.info = info; emit('status', s) };
+  const fail = err => { pend.forEach(p => p.rej(err)); pend.clear() };
+  function connect() {
+    clearTimeout(rt);
+    const host = (o.host || '').trim() || 'localhost';
+    const url = /^wss?:\/\//i.test(host) ? host : `ws://${host}:${o.port || 4455}`;
+    let sock, authFail = false;
+    try { sock = new WebSocket(url, 'obswebsocket.json') }
+    catch { want = false; return set('error', location.protocol === 'https:' ? 'https 주소로 연 화면에서는 ws:// 연결이 막혀요. 파일을 PC에서 직접 열거나 http 주소로 여세요.' : '주소 형식이 올바르지 않아요.') }
+    ws = sock; set('connecting', tries ? api.info : '');
+    sock.onmessage = ev => {
+      let m; try { m = JSON.parse(ev.data) } catch { return }
+      if (m.op === 0) {
+        const d = { rpcVersion: 1, eventSubscriptions: 2047 }, au = m.d && m.d.authentication;
+        if (au) {
+          if (!o.password) { authFail = true; want = false; set('error', 'OBS에 비밀번호가 걸려 있어요. 비밀번호를 적고 다시 연결하세요.'); return sock.close() }
+          d.authentication = obsAuth(o.password, au.salt, au.challenge);
+        }
+        sock.send(JSON.stringify({ op: 1, d }));
+      } else if (m.op === 2) { tries = 0; set('on') }
+      else if (m.op === 5) emit('event', m.d);
+      else if (m.op === 7) {
+        const p = pend.get(m.d.requestId); if (!p) return; pend.delete(m.d.requestId);
+        const s = m.d.requestStatus || {};
+        if (s.result) return p.res(m.d.responseData || {});
+        const err = E(s.code === 204 ? `이 OBS 버전에서는 쓸 수 없는 요청이에요 (${m.d.requestType})` : `OBS: ${s.comment || '요청을 처리하지 못했어요'} (코드 ${s.code})`); err.code = s.code; p.rej(err);
+      }
+    };
+    sock.onclose = ev => {
+      if (ws !== sock) return; ws = null; fail(E('OBS 연결이 끊겼어요'));
+      if (authFail) return;
+      if (ev.code === 4009) { want = false; return set('error', '비밀번호가 맞지 않아요.') }
+      if (ev.code === 4010) { want = false; return set('error', 'OBS WebSocket 버전이 맞지 않아요. OBS 28 이상이 필요해요.') }
+      if (!want) return set('off');
+      tries++;
+      const wait = Math.min(10000, 1000 * 2 ** Math.min(tries - 1, 4));
+      set('connecting', `${url} 에 연결할 수 없어요. ${Math.round(wait / 1000)}초 뒤 다시 시도해요. OBS가 켜져 있는지, 주소·포트·방화벽을 확인하세요.`);
+      rt = setTimeout(connect, wait);
+    };
+  }
+  api.on = (ev, fn) => (L[ev] ||= []).push(fn);
+  api.open = () => { want = true; tries = 0; connect() };
+  api.retry = () => { if (want && api.status !== 'on') { tries = 0; connect() } };
+  api.close = () => { want = false; clearTimeout(rt); if (ws) { const s = ws; ws = null; s.onclose = null; try { s.close() } catch {} } fail(E('연결을 끊었어요')); set('off') };
+  api.call = (type, data) => new Promise((res, rej) => {
+    if (!ws || api.status !== 'on') return rej(E('OBS에 연결되어 있지 않아요'));
+    const id = String(++seq); pend.set(id, { res, rej });
+    ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: id, requestData: data } }));
+    setTimeout(() => { if (pend.delete(id)) rej(E('OBS가 응답하지 않아요')) }, 8000);
+  });
+  return api;
+}
+
+/* ---------- demo: a pretend OBS with the same interface ---------- */
+function fakeObs() {
+  const L = {}, api = { kind: 'demo', status: 'off', info: '' };
+  const emit = (ev, d) => (L[ev] || []).forEach(f => f(d));
+  const ev = (t, d) => setTimeout(() => api.status === 'on' && emit('event', { eventType: t, eventData: d }), 25);
+  const S = { scenes: ['시작 화면', '메인', '화면 공유', '잠시 자리 비움', '엔딩'], cur: '메인',
+    inputs: [['마이크', 'wasapi_input_capture'], ['데스크톱 오디오', 'wasapi_output_capture'], ['웹캠', 'dshow_input'], ['자막', 'text_gdiplus_v3'], ['박수 소리', 'ffmpeg_source'], ['배경 음악', 'ffmpeg_source']],
+    mute: { '마이크': false, '데스크톱 오디오': false, '박수 소리': false, '배경 음악': true },
+    items: ['웹캠', '자막', '배경 음악'], en: {}, stream: 0, rec: 0, recAcc: 0, recP: 0, vcam: false };
+  const nf = m => Object.assign(E(m), { code: 600 });
+  const item = (sc, name) => { const i = S.items.indexOf(name); if (i < 0 || !S.scenes.includes(sc)) throw nf(`‘${sc}’ 장면에 ‘${name}’ 소스가 없어요`); return i + 1 };
+  const on = (sc, id) => S.en[sc + SEP + id] ?? !(sc === '잠시 자리 비움' && id === 1);
+  const fmt = ms => { const s = Math.floor(ms / 1000); return [s / 3600, s / 60 % 60, s % 60].map(n => String(Math.floor(n)).padStart(2, '0')).join(':') + '.000' };
+  const recMs = () => S.rec ? S.recAcc + (S.recP ? 0 : Date.now() - S.rec) : 0;
+  const R = {
+    GetVersion: () => ({ obsVersion: '데모', obsWebSocketVersion: '5' }),
+    GetSceneList: () => ({ currentProgramSceneName: S.cur, scenes: S.scenes.slice().reverse().map((n, i) => ({ sceneName: n, sceneIndex: i })) }),
+    GetInputList: () => ({ inputs: S.inputs.map(([n, k]) => ({ inputName: n, inputKind: k })) }),
+    GetInputMute: d => { if (!(d.inputName in S.mute)) throw nf(`‘${d.inputName}’ 오디오 소스가 없어요`); return { inputMuted: S.mute[d.inputName] } },
+    SetInputMute: d => { R.GetInputMute(d); S.mute[d.inputName] = !!d.inputMuted; ev('InputMuteStateChanged', { inputName: d.inputName, inputMuted: S.mute[d.inputName] }) },
+    ToggleInputMute: d => { R.SetInputMute({ inputName: d.inputName, inputMuted: !R.GetInputMute(d).inputMuted }); return { inputMuted: S.mute[d.inputName] } },
+    SetCurrentProgramScene: d => { if (!S.scenes.includes(d.sceneName)) throw nf(`‘${d.sceneName}’ 장면이 없어요`); S.cur = d.sceneName; ev('CurrentProgramSceneChanged', { sceneName: S.cur }) },
+    GetSceneItemList: d => ({ sceneItems: S.items.map((n, i) => ({ sourceName: n, sceneItemId: i + 1, sceneItemEnabled: on(d.sceneName, i + 1) })) }),
+    GetSceneItemId: d => ({ sceneItemId: item(d.sceneName, d.sourceName) }),
+    GetSceneItemEnabled: d => ({ sceneItemEnabled: on(d.sceneName, d.sceneItemId) }),
+    SetSceneItemEnabled: d => { S.en[d.sceneName + SEP + d.sceneItemId] = !!d.sceneItemEnabled; ev('SceneItemEnableStateChanged', { sceneName: d.sceneName, sceneItemId: d.sceneItemId, sceneItemEnabled: !!d.sceneItemEnabled }) },
+    GetStreamStatus: () => ({ outputActive: !!S.stream, outputTimecode: fmt(S.stream ? Date.now() - S.stream : 0) }),
+    ToggleStream: () => { S.stream = S.stream ? 0 : Date.now(); ev('StreamStateChanged', { outputActive: !!S.stream, outputState: S.stream ? 'OBS_WEBSOCKET_OUTPUT_STARTED' : 'OBS_WEBSOCKET_OUTPUT_STOPPED' }); return { outputActive: !!S.stream } },
+    GetRecordStatus: () => ({ outputActive: !!S.rec, outputPaused: !!S.recP, outputTimecode: fmt(recMs()) }),
+    ToggleRecord: () => { if (S.rec) S.rec = S.recAcc = S.recP = 0; else S.rec = Date.now(); ev('RecordStateChanged', { outputActive: !!S.rec, outputState: S.rec ? 'OBS_WEBSOCKET_OUTPUT_STARTED' : 'OBS_WEBSOCKET_OUTPUT_STOPPED' }) },
+    ToggleRecordPause: () => { if (!S.rec) throw Object.assign(E('녹화 중이 아니에요'), { code: 501 }); if (S.recP) { S.recP = 0; S.rec = Date.now() } else { S.recAcc += Date.now() - S.rec; S.recP = 1 } ev('RecordStateChanged', { outputActive: true, outputState: S.recP ? 'OBS_WEBSOCKET_OUTPUT_PAUSED' : 'OBS_WEBSOCKET_OUTPUT_RESUMED' }) },
+    GetVirtualCamStatus: () => ({ outputActive: S.vcam }),
+    ToggleVirtualCam: () => { S.vcam = !S.vcam; ev('VirtualcamStateChanged', { outputActive: S.vcam }) },
+    GetReplayBufferStatus: () => ({ outputActive: true }),
+    SaveReplayBuffer: () => { ev('ReplayBufferSaved', { savedReplayPath: '' }) },
+    TriggerMediaInputAction: d => { const k = (S.inputs.find(i => i[0] === d.inputName) || [])[1]; if (k !== 'ffmpeg_source') throw nf(`‘${d.inputName}’ 미디어 소스가 없어요`); playSfx(/박수/.test(d.inputName) ? 'applause' : 'pop', .7) },
+    TriggerHotkeyByName: () => ({}),
+    GetHotkeyList: () => ({ hotkeys: ['OBSBasic.StartStreaming', 'OBSBasic.StopStreaming', 'OBSBasic.StartRecording', 'OBSBasic.StopRecording', 'OBSBasic.Screenshot', 'OBSBasic.Transition'] }),
+  };
+  api.on = (e, f) => (L[e] ||= []).push(f);
+  api.open = () => { api.status = 'on'; api.info = ''; setTimeout(() => api.status === 'on' && emit('status', 'on'), 0) };
+  api.retry = () => {};
+  api.close = () => { api.status = 'off'; emit('status', 'off') };
+  api.call = async (t, d = {}) => { await sleep(15); if (api.status !== 'on') throw E('연결되어 있지 않아요'); const f = R[t]; if (!f) throw E(`데모 모드에서는 ‘${t}’ 요청을 흉내 내지 않아요`); return f(d) || {} };
+  return api;
+}
+
+/* ---------- actions ---------- */
+const F = {
+  scene: { k: 'scene', l: '장면 이름', list: 'scenes', ph: '예: 메인' },
+  audio: { k: 'input', l: '오디오 소스 이름', list: 'audio', ph: '예: 마이크' },
+  muteMode: { k: 'mode', l: '어떻게', t: 'select', opts: () => [['toggle', '켜고 끄기를 번갈아'], ['on', '음소거하기'], ['off', '음소거 풀기']] },
+  source: { k: 'source', l: '소스 이름', list: 'sources', ph: '예: 자막' },
+  srcScene: { k: 'scene', l: '어느 장면의 소스인지', list: 'scenes', ph: '비워 두면 지금 송출 중인 장면' },
+  visMode: { k: 'mode', l: '어떻게', t: 'select', opts: () => [['toggle', '보이기/숨기기를 번갈아'], ['show', '보이기'], ['hide', '숨기기']] },
+  media: { k: 'input', l: '미디어 소스 이름', list: 'media', ph: '예: 박수 소리' },
+  hotkey: { k: 'hotkey', l: '단축키 이름', list: 'hotkeys', ph: '예: OBSBasic.Screenshot' },
+  req: { k: 'req', l: '요청 이름', ph: '예: SetCurrentSceneTransition' },
+  data: { k: 'data', l: '요청 데이터 (JSON, 없으면 비워 두기)', t: 'area', ph: '{"transitionName": "페이드"}' },
+  sound: { k: 'src', l: '소리', t: 'select', opts: () => soundOpts(), preview: true },
+  vol: { k: 'vol', l: '크기', t: 'range' },
+  url: { k: 'url', l: '주소', ph: 'https://', type: 'url' },
+  text: { k: 'text', l: '복사할 글', t: 'area' },
+  step: { k: 'step', l: '한 번에 더할 수', t: 'number' },
+  page: { k: 'to', l: '어디로', t: 'select', opts: () => [['next', '다음 페이지'], ['prev', '이전 페이지'], ...cfg.pages.map((p, i) => [String(i + 1), `${i + 1}. ${p.name}`])] },
+  ms: { k: 'ms', l: '기다릴 시간 (1000 = 1초)', t: 'number' },
+};
+const soundOpts = () => [...Object.entries(SFX).map(([k, s]) => ['builtin:' + k, s.name]), ...sounds.map(s => ['file:' + s.id, '내 파일 · ' + s.name])];
+const pageName = to => to === 'next' ? '다음' : to === 'prev' ? '이전' : cfg.pages[+to - 1]?.name || '';
+const A = {
+  none: { g: '기본', n: '동작 없음 (이름표만)', icon: 'bolt' },
+  obs_scene: { g: 'OBS', n: '장면 전환', icon: 'scene', obs: 1, fields: [F.scene], auto: a => a.scene },
+  obs_mute: { g: 'OBS', n: '오디오 음소거', icon: 'mic', obs: 1, fields: [F.audio, F.muteMode], auto: a => a.input, init: () => ({ mode: 'toggle' }) },
+  obs_source: { g: 'OBS', n: '소스 보이기/숨기기', icon: 'eye', obs: 1, fields: [F.source, F.srcScene, F.visMode], auto: a => a.source, init: () => ({ mode: 'toggle' }) },
+  obs_stream: { g: 'OBS', n: '방송 시작/종료', icon: 'live', obs: 1, label: '방송' },
+  obs_record: { g: 'OBS', n: '녹화 시작/종료', icon: 'record', obs: 1, label: '녹화' },
+  obs_pause: { g: 'OBS', n: '녹화 일시정지/재개', icon: 'pause', obs: 1, label: '일시정지' },
+  obs_replay: { g: 'OBS', n: '리플레이 저장', icon: 'replay', obs: 1, label: '리플레이 저장', note: 'OBS 설정 → 출력 → 리플레이 버퍼를 켜 두어야 해요.' },
+  obs_vcam: { g: 'OBS', n: '가상 카메라 켜기/끄기', icon: 'camera', obs: 1, label: '가상 카메라' },
+  obs_media: { g: 'OBS', n: '미디어 소스 재생 (방송에 소리 넣기)', icon: 'music', obs: 1, fields: [F.media], auto: a => a.input, note: 'OBS에 효과음 파일을 ‘미디어 소스’로 넣어 두면, 누를 때마다 처음부터 재생해요. 시청자에게 들리는 효과음은 이걸로 만드세요.' },
+  obs_hotkey: { g: 'OBS', n: 'OBS 단축키 실행', icon: 'keyboard', obs: 1, fields: [F.hotkey] },
+  obs_raw: { g: 'OBS', n: 'OBS 요청 직접 보내기', icon: 'code', obs: 1, fields: [F.req, F.data], note: 'obs-websocket 5 문서의 요청 이름과 데이터를 그대로 보내요.' },
+  sound: { g: '소리·도구', n: '효과음 (이 기기에서 재생)', icon: 'bell', fields: [F.sound, F.vol], auto: a => (soundOpts().find(o => o[0] === a.src) || [])[1]?.replace('내 파일 · ', ''), init: () => ({ src: 'builtin:dingdong', vol: .8 }), note: '이 화면을 띄운 기기의 스피커로 나와요. 다시 누르면 멈춰요.' },
+  url: { g: '소리·도구', n: '링크 열기', icon: 'link', fields: [F.url], init: () => ({ url: 'https://' }) },
+  copy: { g: '소리·도구', n: '글 복사 (채팅 문구 등)', icon: 'copy', fields: [F.text] },
+  timer: { g: '소리·도구', n: '스톱워치', icon: 'timer', label: '스톱워치', note: '누르면 시작/멈춤, 길게 누르면 0으로 돌아가요.' },
+  counter: { g: '소리·도구', n: '카운터', icon: 'hash', label: '카운터', fields: [F.step], init: () => ({ step: 1 }), note: '누를 때마다 더해요. 길게 누르면 0으로 돌아가요.' },
+  multi: { g: '소리·도구', n: '멀티 액션 (여러 동작을 차례로)', icon: 'stack', label: '멀티 액션', init: () => ({ steps: [] }) },
+  page: { g: '이동', n: '페이지 이동', icon: 'next', fields: [F.page], auto: a => pageName(a.to), init: () => ({ to: 'next' }) },
+  wait: { g: '멀티 전용', n: '기다리기', fields: [F.ms], init: () => ({ ms: 500 }) },
+};
+const NO_STEP = new Set(['multi', 'timer', 'counter', 'none']);
+
+const st = { status: 'off', ver: '', scenes: [], scene: '', inputs: [], audio: [], media: [], sources: [], hotkeys: [], mute: {}, items: {}, stream: { active: false, tc: '' }, rec: { active: false, paused: false, tc: '' }, vcam: false, replay: null };
+const timers = {}, playing = new Map();
+function resetState() { Object.assign(st, { ver: '', scenes: [], scene: '', inputs: [], audio: [], media: [], sources: [], hotkeys: [], mute: {}, items: {}, stream: { active: false, tc: '' }, rec: { active: false, paused: false, tc: '' }, vcam: false, replay: null }) }
+function needObs() { if (st.status !== 'on') throw E('OBS에 연결되어 있지 않아요. 위쪽 연결 표시를 눌러 연결하세요.') }
+
+async function run(a, k) {
+  const d = A[a.type]; if (!d || a.type === 'none') return;
+  if (d.obs) needObs();
+  const c = conn, why = (p, map) => p.catch(e => { throw map[e.code] ? E(map[e.code]) : e });
+  switch (a.type) {
+    case 'obs_scene': if (!a.scene) throw E('장면 이름이 비어 있어요'); return why(c.call('SetCurrentProgramScene', { sceneName: a.scene }), { 600: `‘${a.scene}’ 장면이 OBS에 없어요. 키 편집에서 장면 이름을 확인하세요.` });
+    case 'obs_mute':
+      if (!a.input) throw E('오디오 소스 이름이 비어 있어요');
+      return why(a.mode === 'on' || a.mode === 'off' ? c.call('SetInputMute', { inputName: a.input, inputMuted: a.mode === 'on' }) : c.call('ToggleInputMute', { inputName: a.input }),
+        { 600: `‘${a.input}’ 소스가 OBS에 없어요. 키 편집에서 이름을 확인하세요.`, 604: `‘${a.input}’에는 소리가 없어요` });
+    case 'obs_source': {
+      if (!a.source) throw E('소스 이름이 비어 있어요');
+      const sceneName = a.scene || st.scene;
+      const { sceneItemId } = await why(c.call('GetSceneItemId', { sceneName, sourceName: a.source }), { 600: `‘${sceneName}’ 장면에 ‘${a.source}’ 소스가 없어요` });
+      const en = a.mode === 'show' ? true : a.mode === 'hide' ? false : !(await c.call('GetSceneItemEnabled', { sceneName, sceneItemId })).sceneItemEnabled;
+      return c.call('SetSceneItemEnabled', { sceneName, sceneItemId, sceneItemEnabled: en });
+    }
+    case 'obs_stream': return c.call('ToggleStream');
+    case 'obs_record': return c.call('ToggleRecord');
+    case 'obs_pause': return why(c.call('ToggleRecordPause'), { 501: '녹화 중이 아니에요' });
+    case 'obs_replay': return why(c.call('SaveReplayBuffer'), { 501: '리플레이 버퍼가 꺼져 있어요. OBS에서 리플레이 버퍼를 먼저 시작하세요.', 504: 'OBS 설정 → 출력에서 리플레이 버퍼를 켜 주세요.', 604: '리플레이 버퍼가 꺼져 있어요. OBS에서 리플레이 버퍼를 먼저 시작하세요.' });
+    case 'obs_vcam': return c.call('ToggleVirtualCam');
+    case 'obs_media': if (!a.input) throw E('미디어 소스 이름이 비어 있어요'); return why(c.call('TriggerMediaInputAction', { inputName: a.input, mediaAction: 'OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART' }), { 600: `‘${a.input}’ 미디어 소스가 OBS에 없어요`, 604: `‘${a.input}’은(는) 미디어 소스가 아니에요` });
+    case 'obs_hotkey': if (!a.hotkey) throw E('단축키 이름이 비어 있어요'); return c.call('TriggerHotkeyByName', { hotkeyName: a.hotkey });
+    case 'obs_raw': {
+      if (!a.req) throw E('요청 이름이 비어 있어요');
+      let data; try { data = a.data?.trim() ? JSON.parse(a.data) : undefined } catch { throw E('요청 데이터가 올바른 JSON이 아니에요') }
+      return c.call(a.req.trim(), data);
+    }
+    case 'sound': return playSound(a, k);
+    case 'url': return openUrl(a.url);
+    case 'copy': await copyText(a.text || ''); return toast('복사했어요');
+    case 'timer': { const t = timers[k.id] ||= { run: false, acc: 0, t0: 0 }; if (t.run) { t.acc += Date.now() - t.t0; t.run = false } else { t.t0 = Date.now(); t.run = true } return }
+    case 'counter': k.count = (k.count || 0) + (Number(a.step) || 1); return save();
+    case 'page': return goPage(a.to === 'next' ? page + 1 : a.to === 'prev' ? page - 1 : +a.to - 1);
+    case 'wait': return sleep(clamp(+a.ms || 0, 0, 60000));
+    case 'multi': for (const s of a.steps || []) await run(s, null); return;
+  }
+}
+async function playSound(a, k) {
+  const id = k?.id;
+  if (id && playing.has(id)) return playing.get(id)();
+  const vol = clamp(a.vol ?? .8, 0, 1), src = a.src || 'builtin:dingdong';
+  let stop;
+  const done = () => { if (id && playing.get(id) === stop) { playing.delete(id); paint() } };
+  if (src.startsWith('builtin:')) {
+    const p = playSfx(src.slice(8), vol), tm = setTimeout(done, p.len * 1000);
+    stop = () => { clearTimeout(tm); p.stop(); done() };
+    if (id) playing.set(id, stop);
+    return;
+  }
+  const f = sounds.find(s => 'file:' + s.id === src);
+  if (!f) throw E('효과음 파일을 찾을 수 없어요. 설정 → 내 효과음 파일에서 다시 올려 주세요.');
+  const au = new Audio(f.url); au.volume = vol;
+  stop = () => { au.pause(); done() };
+  au.onended = done;
+  if (id) playing.set(id, stop);
+  try { await au.play() } catch { done(); throw E('소리를 재생하지 못했어요') }
+}
+function openUrl(u) {
+  let url; try { url = new URL(u) } catch { throw E('주소가 올바르지 않아요') }
+  if (!/^https?:$/.test(url.protocol)) throw E('http 또는 https 주소만 열 수 있어요');
+  const a = h('a', { href: url.href, target: '_blank', rel: 'noopener' }); document.body.append(a); a.click(); a.remove();
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return } catch {}
+  const ta = h('textarea', { readonly: true, style: 'position:fixed;top:0;left:0;opacity:0', value: t });
+  document.body.append(ta); ta.select(); ta.setSelectionRange(0, t.length);
+  let ok = false; try { ok = document.execCommand('copy') } catch {}
+  ta.remove(); if (!ok) throw E('복사하지 못했어요');
+}
+
+/* ---------- config ---------- */
+const KEY = 'web-streamdeck.v1';
+const store = (() => { try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage } catch { return null } })();
+const K = (label, icon, color, action) => ({ id: uid(), label, icon, color, action });
+function defaults() {
+  const B = '#2563eb', G = '#2a2f37';
+  return { v: 1, cols: 5, rows: 3, demo: true, haptics: true, wake: false, rotate: true, obs: { host: 'localhost', port: 4455, password: '', auto: true },
+    pages: [
+      { name: '방송', keys: [
+        K('시작 화면', 'home', B, { type: 'obs_scene', scene: '시작 화면' }),
+        K('메인', 'camera', B, { type: 'obs_scene', scene: '메인' }),
+        K('화면 공유', 'share', B, { type: 'obs_scene', scene: '화면 공유' }),
+        K('잠시 자리 비움', 'coffee', B, { type: 'obs_scene', scene: '잠시 자리 비움' }),
+        K('엔딩', 'flag', B, { type: 'obs_scene', scene: '엔딩' }),
+        K('방송', 'live', '#d92d2d', { type: 'obs_stream' }),
+        K('녹화', 'record', G, { type: 'obs_record' }),
+        K('마이크', 'mic', '#1f9d55', { type: 'obs_mute', input: '마이크', mode: 'toggle' }),
+        K('데스크톱 소리', 'volume', '#0f8b8d', { type: 'obs_mute', input: '데스크톱 오디오', mode: 'toggle' }),
+        K('리플레이 저장', 'replay', '#4f46e5', { type: 'obs_replay' }),
+        K('웹캠', 'eye', G, { type: 'obs_source', source: '웹캠', scene: '', mode: 'toggle' }),
+        K('자막', 'layers', G, { type: 'obs_source', source: '자막', scene: '', mode: 'toggle' }),
+        K('쉬는 시간', 'stack', '#e8701a', { type: 'multi', steps: [{ type: 'obs_scene', scene: '잠시 자리 비움' }, { type: 'obs_mute', input: '마이크', mode: 'on' }, { type: 'sound', src: 'builtin:dingdong', vol: .8 }] }),
+        K('문의 번호 복사', 'phone', '#8a5a35', { type: 'copy', text: '청라 더리브 티아모 까사 상담 문의 1668-3997' }),
+        K('효과음', 'next', G, { type: 'page', to: 'next' }),
+      ] },
+      { name: '효과음·도구', keys: [
+        ...[['dingdong', '#d9a21b'], ['correct', '#1f9d55'], ['wrong', '#d92d2d'], ['applause', '#d6337f'], ['drumroll', '#8b3fd9'], ['airhorn', '#e8701a'], ['pop', '#0f8b8d'], ['whoosh', '#4f46e5']]
+          .map(([n, c]) => K(SFX[n].name, SFX[n].icon, c, { type: 'sound', src: 'builtin:' + n, vol: .8 })),
+        K('OBS 박수', 'music', '#d6337f', { type: 'obs_media', input: '박수 소리' }),
+        K('스톱워치', 'timer', G, { type: 'timer' }),
+        K('카운터', 'hash', G, { type: 'counter', step: 1 }),
+        K('YouTube 스튜디오', 'link', G, { type: 'url', url: 'https://studio.youtube.com' }),
+        K('인사 문구 복사', 'chat', '#8a5a35', { type: 'copy', text: '방송 찾아 주셔서 감사합니다! 궁금한 점은 채팅으로 편하게 남겨 주세요.' }),
+        null,
+        K('이전', 'prev', G, { type: 'page', to: 'prev' }),
+      ] },
+    ] };
+}
+function cleanAction(a) {
+  if (!a || typeof a !== 'object' || !A[a.type]) return { type: 'none' };
+  const o = {}; for (const [k, v] of Object.entries(a)) if (k !== 'steps' && (typeof v === 'string' || typeof v === 'number')) o[k] = v;
+  if (o.type === 'multi') o.steps = (Array.isArray(a.steps) ? a.steps : []).slice(0, 40).map(cleanAction).filter(s => !NO_STEP.has(s.type));
+  return o;
+}
+function normalize(c) {
+  if (!c || typeof c !== 'object' || !Array.isArray(c.pages)) throw E('스트림덱 설정이 아니에요');
+  const out = { v: 1, cols: clamp(Math.round(+c.cols) || 5, 2, 8), rows: clamp(Math.round(+c.rows) || 3, 1, 6), demo: !!c.demo, haptics: c.haptics !== false, wake: !!c.wake, rotate: c.rotate !== false,
+    obs: { host: String(c.obs?.host ?? 'localhost').slice(0, 200), port: clamp(+c.obs?.port || 4455, 1, 65535), password: String(c.obs?.password ?? ''), auto: c.obs?.auto !== false },
+    pages: c.pages.slice(0, 50).map((p, i) => ({ name: String(p?.name || `페이지 ${i + 1}`).slice(0, 30),
+      keys: (Array.isArray(p?.keys) ? p.keys : []).slice(0, 48).map(k => k && typeof k === 'object' ? {
+        id: typeof k.id === 'string' && k.id ? k.id.slice(0, 40) : uid(), label: String(k.label ?? '').slice(0, 40), icon: String(k.icon ?? '').slice(0, 24),
+        color: safeColor(k.color), img: typeof k.img === 'string' && /^data:image\/(png|jpeg|webp|gif);base64,/.test(k.img) ? k.img : undefined,
+        count: Number(k.count) || 0, action: cleanAction(k.action) } : null) })) };
+  if (!out.pages.length) throw E('페이지가 하나도 없어요');
+  return out;
+}
+function load() { try { const s = store?.getItem(KEY); if (s) return [normalize(JSON.parse(s)), false] } catch {} return [defaults(), true] }
+function save() { if (!store) return; try { store.setItem(KEY, JSON.stringify(cfg)) } catch { toast('이 브라우저에 저장할 공간이 부족해요. 키 이미지를 줄이거나 빼 주세요.') } }
+const hist = [];
+function snapshot() { hist.push(JSON.stringify(cfg)); if (hist.length > 30) hist.shift() }
+const connSig = () => JSON.stringify([cfg.demo, cfg.obs]);
+function undo() {
+  const s = hist.pop(); if (!s) return toast('되돌릴 것이 없어요');
+  const before = connSig(); cfg = JSON.parse(s); save();
+  page = clamp(page, 0, cfg.pages.length - 1); renderGrid();
+  if (sd.open) fillSettings();
+  connSig() !== before ? startConn() : refreshItems();
+  toast('되돌렸어요');
+}
+const UNDO = { label: '되돌리기', fn: undo };
+
+let [cfg, firstRun] = load();
+let page = clamp(+(store?.getItem(KEY + '.page')) || 0, 0, cfg.pages.length - 1);
+let editing = false, conn = null, keyEls = [];
+
+/* ---------- connection + OBS state ---------- */
+function startConn(force) {
+  if (conn) conn.close();
+  resetState(); st.status = 'off';
+  const c = conn = cfg.demo ? fakeObs() : obsClient(cfg.obs);
+  c.on('status', s => { if (c !== conn) return; st.status = s; if (s === 'on') sync(); paintStatus(); paint() });
+  c.on('event', e => { if (c === conn) onEvent(e) });
+  if (cfg.demo || force || (cfg.obs.auto && cfg.obs.host)) c.open();
+  paintStatus(); paint();
+}
+let syncGen = 0, rsT = 0;
+async function sync() {
+  const c = conn, gen = ++syncGen, ok = () => c === conn && gen === syncGen;
+  try {
+    const [sl, il, ver] = await Promise.all([c.call('GetSceneList'), c.call('GetInputList'), c.call('GetVersion').catch(() => ({}))]);
+    if (!ok()) return;
+    st.ver = ver.obsVersion || '';
+    st.scenes = (sl.scenes || []).slice().reverse().map(s => s.sceneName); st.scene = sl.currentProgramSceneName || '';
+    st.inputs = (il.inputs || []).map(i => ({ name: i.inputName, kind: i.inputKind || '' }));
+    st.media = st.inputs.filter(i => /ffmpeg_source|vlc_source/.test(i.kind)).map(i => i.name);
+    const mutes = await Promise.all(st.inputs.map(i => c.call('GetInputMute', { inputName: i.name }).then(r => [i.name, r.inputMuted], () => null)));
+    if (!ok()) return;
+    st.mute = Object.fromEntries(mutes.filter(Boolean)); st.audio = Object.keys(st.mute);
+    const [ss, rs, vc, rb] = await Promise.allSettled([c.call('GetStreamStatus'), c.call('GetRecordStatus'), c.call('GetVirtualCamStatus'), c.call('GetReplayBufferStatus')]);
+    if (!ok()) return;
+    if (ss.value) st.stream = { active: !!ss.value.outputActive, tc: ss.value.outputTimecode || '' };
+    if (rs.value) st.rec = { active: !!rs.value.outputActive, paused: !!rs.value.outputPaused, tc: rs.value.outputTimecode || '' };
+    st.vcam = !!vc.value?.outputActive; st.replay = rb.value ? !!rb.value.outputActive : false;
+    const items = await Promise.all(st.scenes.map(s => c.call('GetSceneItemList', { sceneName: s }).then(r => (r.sceneItems || []).map(x => x.sourceName), () => [])));
+    if (!ok()) return;
+    st.sources = [...new Set(items.flat())];
+    c.call('GetHotkeyList').then(r => { if (ok()) st.hotkeys = r.hotkeys || [] }, () => {});
+    await refreshItems();
+  } catch (e) { console.warn('OBS 동기화 실패', e) }
+  if (c === conn && sd.open) fillConn();
+  paint();
+}
+const resync = () => { clearTimeout(rsT); rsT = setTimeout(sync, 300) };
+async function refreshItems() {
+  if (st.status !== 'on') return;
+  const c = conn, want = new Map();
+  for (const p of cfg.pages) for (const k of p.keys) if (k?.action?.type === 'obs_source' && k.action.source) { const sc = k.action.scene || st.scene; want.set(sc + SEP + k.action.source, [sc, k.action.source]) }
+  await Promise.all([...want].map(async ([key, [sceneName, sourceName]]) => {
+    try { const { sceneItemId: id } = await c.call('GetSceneItemId', { sceneName, sourceName }); const { sceneItemEnabled: en } = await c.call('GetSceneItemEnabled', { sceneName, sceneItemId: id }); st.items[key] = { id, en } }
+    catch { st.items[key] = null }
+  }));
+  if (c === conn) paint();
+}
+function onEvent({ eventType: t, eventData: d = {} }) {
+  switch (t) {
+    case 'CurrentProgramSceneChanged': st.scene = d.sceneName; refreshItems(); break;
+    case 'InputMuteStateChanged': st.mute[d.inputName] = d.inputMuted; break;
+    case 'StreamStateChanged': st.stream.active = !!d.outputActive; if (!d.outputActive) st.stream.tc = ''; break;
+    case 'RecordStateChanged': st.rec.active = !!d.outputActive; st.rec.paused = d.outputState === 'OBS_WEBSOCKET_OUTPUT_PAUSED'; if (!d.outputActive) Object.assign(st.rec, { paused: false, tc: '' }); break;
+    case 'VirtualcamStateChanged': st.vcam = !!d.outputActive; break;
+    case 'ReplayBufferStateChanged': st.replay = !!d.outputActive; break;
+    case 'ReplayBufferSaved': toast('리플레이를 저장했어요'); return;
+    case 'SceneItemEnableStateChanged': for (const [key, it] of Object.entries(st.items)) if (it && it.id === d.sceneItemId && key.startsWith(d.sceneName + SEP)) it.en = !!d.sceneItemEnabled; break;
+    case 'SceneListChanged': case 'SceneCreated': case 'SceneRemoved': case 'SceneNameChanged': case 'InputCreated': case 'InputRemoved':
+    case 'InputNameChanged': case 'SceneItemCreated': case 'SceneItemRemoved': resync(); return;
+    default: return;
+  }
+  paint();
+}
+setInterval(async () => {
+  const c = conn;
+  if (st.status === 'on' && (st.stream.active || st.rec.active)) {
+    const [s, r] = await Promise.allSettled([st.stream.active && c.call('GetStreamStatus'), st.rec.active && c.call('GetRecordStatus')]);
+    if (c !== conn) return;
+    if (s.value) Object.assign(st.stream, { active: !!s.value.outputActive, tc: s.value.outputTimecode || '' });
+    if (r.value) Object.assign(st.rec, { active: !!r.value.outputActive, paused: !!r.value.outputPaused, tc: r.value.outputTimecode || '' });
+    paint();
+  }
+}, 1000);
+setInterval(() => { if (Object.values(timers).some(t => t.run)) paint() }, 250);
+
+/* ---------- drawing the deck ---------- */
+const root = document.documentElement, stage = $('#stage'), grid = $('#grid'), ed = $('#ed'), sd = $('#sd'), toastEl = $('#toast');
+const tc = s => { const x = String(s || '').slice(0, 8); return x.startsWith('00:') ? x.slice(3) : x || '00:00' };
+const fmtDur = ms => { const s = Math.floor(ms / 1000), hh = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (hh ? hh + ':' + String(m).padStart(2, '0') : m) + ':' + String(x).padStart(2, '0') };
+const timerMs = id => { const t = timers[id]; return t ? t.acc + (t.run ? Date.now() - t.t0 : 0) : 0 };
+function keyState(k) {
+  const a = k.action || {}, r = {};
+  if (A[a.type]?.obs && st.status !== 'on') { r.nc = true; return r }
+  switch (a.type) {
+    case 'obs_scene': if (a.scene && a.scene === st.scene) { r.on = true; r.sub = '송출 중' } break;
+    case 'obs_mute': { const m = st.mute[a.input]; if (m === undefined) { r.dim = true; r.sub = '없음' } else if (m) { r.warn = true; r.sub = '음소거'; r.ico = k.icon === 'mic' ? 'mic-off' : k.icon === 'volume' ? 'mute' : null } break }
+    case 'obs_source': { const it = st.items[(a.scene || st.scene) + SEP + a.source]; if (!it) { r.dim = true; r.sub = '없음' } else if (!it.en) { r.dim = true; r.sub = '숨김'; r.ico = k.icon === 'eye' ? 'eye-off' : null } break }
+    case 'obs_stream': if (st.stream.active) { r.live = true; r.sub = 'LIVE ' + tc(st.stream.tc) } break;
+    case 'obs_record': if (st.rec.active) { r.live = !st.rec.paused; r.act = st.rec.paused; r.sub = (st.rec.paused ? '멈춤 ' : 'REC ') + tc(st.rec.tc) } break;
+    case 'obs_pause': if (!st.rec.active) r.dim = true; else if (st.rec.paused) { r.act = true; r.sub = '멈춘 중' } break;
+    case 'obs_vcam': if (st.vcam) { r.act = true; r.sub = '켜짐' } break;
+    case 'obs_replay': if (st.replay === false) { r.dim = true; r.sub = '버퍼 꺼짐' } break;
+    case 'sound': if (playing.has(k.id)) { r.act = true; r.sub = '재생 중' } break;
+    case 'timer': { const ms = timerMs(k.id); r.icoText = fmtDur(ms); r.act = !!timers[k.id]?.run; if (!r.act && ms) r.sub = '멈춤'; break }
+    case 'counter': r.icoText = String(k.count || 0); break;
+  }
+  return r;
+}
+function keyHTML(k, s = {}) {
+  if (!k) return '<span class="face"></span>';
+  const t = s.icoText, pic = k.img && t == null;
+  const ico = t != null ? `<span class="txt num${t.length > 4 ? ' long' : ''}">${esc(t)}</span>` : pic ? `<img src="${esc(k.img)}" alt="">` : iconHTML(s.ico || k.icon);
+  return `<span class="face${pic ? ' pic' : ''}${s.sub ? ' ws' : ''}">${ico}${k.label ? `<span class="lbl">${esc(k.label)}</span>` : ''}<span class="sub">${esc(s.sub || '')}</span></span>`;
+}
+function renderGrid() {
+  const n = cfg.cols * cfg.rows;
+  grid.innerHTML = Array.from({ length: n }, (_, i) => `<button class="key" type="button" data-i="${i}"></button>`).join('');
+  keyEls = [...grid.children];
+  try { store?.setItem(KEY + '.page', page) } catch {}
+  renderPager(); layout(); paint();
+}
+function paint() {
+  const keys = cfg.pages[page].keys;
+  keyEls.forEach((el, i) => {
+    const k = keys[i], s = k ? keyState(k) : {}, html = keyHTML(k, s);
+    if (el._h !== html) { el.innerHTML = html; el._h = html }
+    for (const c of ['on', 'act', 'live', 'dim', 'nc', 'warn']) el.classList.toggle(c, !!s[c]);
+    el.classList.toggle('empty', !k);
+    el.style.setProperty('--c', k ? safeColor(k.color) : '');
+    el.style.setProperty('--fg', k ? fgOf(k.color) : '');
+    el.tabIndex = k || editing ? 0 : -1;
+    el.setAttribute('aria-label', k ? [k.label || A[k.action?.type]?.n || '키', s.sub, s.icoText, s.nc && 'OBS 연결 안 됨'].filter(Boolean).join(', ') : editing ? '빈 칸, 눌러서 키 만들기' : '빈 칸');
+  });
+}
+function renderPager() {
+  $('#pname').textContent = cfg.pages[page].name;
+  $('#pnum').textContent = cfg.pages.length > 1 ? `${page + 1}/${cfg.pages.length}` : '';
+  $('#prevP').disabled = $('#nextP').disabled = cfg.pages.length < 2;
+  const dots = $('#dots');
+  dots.innerHTML = cfg.pages.map((p, i) => `<button type="button" data-p="${i}" aria-label="${esc(p.name)}"${i === page ? ' aria-current="page"' : ''}><i></i></button>`).join('');
+  dots.hidden = cfg.pages.length < 2;
+}
+function layout() {
+  const r = stage.getBoundingClientRect(); if (!r.width || !r.height) return;
+  // a phone held upright gets the same keys, in the same order, as tall columns
+  const turn = cfg.rotate && cfg.cols > cfg.rows && r.height > r.width * 1.1;
+  const cols = turn ? cfg.rows : cfg.cols, rows = turn ? cfg.cols : cfg.rows, base = Math.min(r.width / cols, r.height / rows);
+  grid.style.setProperty('--cols', cols);
+  const gap = clamp(Math.round(base * .1), 5, 16), pad = gap * 1.25, m = r.width < 500 ? 6 : 18;
+  const s = Math.floor(Math.min((r.width - 2 * m - 2 * pad - gap * (cols - 1)) / cols, (r.height - 2 * m - 2 * pad - gap * (rows - 1)) / rows));
+  root.style.setProperty('--s', clamp(s, 34, 200) + 'px'); root.style.setProperty('--gap', gap + 'px');
+}
+function paintStatus() {
+  const s = cfg.demo && st.status === 'on' ? 'demo' : st.status;
+  const [long, short] = { demo: ['데모 모드', '데모'], on: ['OBS 연결됨', '연결됨'], connecting: ['연결 중…', '연결 중'], off: ['OBS 연결 안 됨', '끊김'], error: ['연결 실패', '실패'] }[s];
+  const b = $('#statB'); b.dataset.s = s; b.querySelector('.long').textContent = long; b.querySelector('.short').textContent = short;
+  b.title = conn?.info || long; b.setAttribute('aria-label', `${long}. 연결 설정 열기`);
+  if (sd.open) fillConn();
+}
+function goPage(n) { const L = cfg.pages.length; page = ((n % L) + L) % L; renderGrid() }
+function setEditing(on) { editing = on; document.body.classList.toggle('editing', on); $('#editB').setAttribute('aria-pressed', on); paint() }
+
+/* ---------- pressing, long-press, swipe, drag ---------- */
+let down = null, suppressUntil = 0, ghost = null;
+const keyAt = i => cfg.pages[page].keys[i];
+async function press(i, el) {
+  const k = keyAt(i); if (!k) return;
+  if (cfg.haptics) try { navigator.vibrate?.(12) } catch {}
+  el.classList.remove('hit', 'err'); void el.offsetWidth; el.classList.add('hit'); setTimeout(() => el.classList.remove('hit'), 300);
+  try { await run(k.action || { type: 'none' }, k) }
+  catch (e) { el.classList.remove('err'); void el.offsetWidth; el.classList.add('err'); toast(e.message || String(e)) }
+  paint();
+}
+function longPress(d) {
+  d.long = true; d.el?.classList.remove('press');
+  if (cfg.haptics) try { navigator.vibrate?.(25) } catch {}
+  const k = keyAt(d.i);
+  if (k?.action?.type === 'timer') { delete timers[k.id]; paint(); toast('스톱워치를 0으로 돌렸어요') }
+  else if (k?.action?.type === 'counter') { snapshot(); k.count = 0; save(); paint(); toast('카운터를 0으로 돌렸어요', UNDO) }
+  else openEditor(d.i);
+}
+stage.addEventListener('pointerdown', e => {
+  if (e.button > 0 || down) return;
+  suppressUntil = 0;
+  const el = e.target.closest('.key');
+  down = { x: e.clientX, y: e.clientY, el, i: el ? +el.dataset.i : -1, id: e.pointerId, t: 0 };
+  if (el) { el.classList.add('press'); if (!editing) down.t = setTimeout(() => longPress(down), 550) }
+});
+addEventListener('pointermove', e => {
+  const d = down; if (!d || e.pointerId !== d.id) return;
+  const dx = e.clientX - d.x, dy = e.clientY - d.y, far = Math.hypot(dx, dy) > 10;
+  if (far) { clearTimeout(d.t); if (!d.drag) d.el?.classList.remove('press') }
+  if (!editing || !d.el || !keyAt(d.i)) return;
+  if (!d.drag && far) {
+    d.drag = true; ghost = d.el.cloneNode(true); ghost.classList.add('ghost'); ghost.classList.remove('press');
+    document.body.append(ghost); d.el.classList.add('lift');
+  }
+  if (d.drag) {
+    const s = d.el.offsetWidth; ghost.style.transform = `translate(${e.clientX - s / 2}px,${e.clientY - s / 2}px) scale(1.06)`;
+    const over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.key');
+    keyEls.forEach(k => k.classList.toggle('over', k === over && k !== d.el));
+  }
+});
+function endPointer(e, cancel) {
+  const d = down; if (!d || e.pointerId !== d.id) return;
+  down = null; clearTimeout(d.t); d.el?.classList.remove('press', 'lift');
+  if (d.long) suppressUntil = Date.now() + 500;
+  if (d.drag) {
+    ghost?.remove(); ghost = null; keyEls.forEach(k => k.classList.remove('over')); suppressUntil = Date.now() + 500;
+    const t = !cancel && document.elementFromPoint(e.clientX, e.clientY)?.closest('.key');
+    if (t && t !== d.el) { const ks = cfg.pages[page].keys, j = +t.dataset.i; snapshot(); [ks[d.i], ks[j]] = [ks[j] ?? null, ks[d.i]]; save(); paint() }
+    return;
+  }
+  const dx = e.clientX - d.x, dy = e.clientY - d.y;
+  if (!cancel && !editing && !d.long && Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy) && cfg.pages.length > 1) { suppressUntil = Date.now() + 500; goPage(page + (dx < 0 ? 1 : -1)) }
+}
+addEventListener('pointerup', e => endPointer(e, false));
+addEventListener('pointercancel', e => endPointer(e, true));
+grid.addEventListener('click', e => {
+  const el = e.target.closest('.key'); if (!el) return;
+  if (Date.now() < suppressUntil) { suppressUntil = 0; return }
+  const i = +el.dataset.i;
+  editing ? openEditor(i) : press(i, el);
+});
+grid.addEventListener('contextmenu', e => e.preventDefault());
+
+/* ---------- key editor ---------- */
+const eLabel = $('#eLabel'), eType = $('#eType'), eFields = $('#eFields'), eText = $('#eText');
+let edI = -1, draft = null, autoL = '', fid = 0;
+function typeSelect(value, inStep) {
+  const groups = {};
+  for (const [t, d] of Object.entries(A)) { if (inStep ? NO_STEP.has(t) : t === 'wait') continue; (groups[d.g] ||= []).push(h('option', { value: t }, d.n)) }
+  return h('select', { 'aria-label': '동작', value }, Object.entries(groups).map(([g, o]) => h('optgroup', { label: g }, o)));
+}
+eType.replaceChildren(...typeSelect('none').children);
+function fieldEl(f, a, onChange) {
+  const id = 'f' + ++fid; let c;
+  if (f.t === 'select') {
+    c = h('select', { id }, f.opts().map(([v, l]) => h('option', { value: v }, l)));
+    c.value = a[f.k] ?? ''; if (c.selectedIndex < 0 && c.options.length) { c.selectedIndex = 0; a[f.k] = c.value }
+  } else if (f.t === 'area') c = h('textarea', { id, rows: 3, placeholder: f.ph, value: a[f.k] ?? '' });
+  else if (f.t === 'range') c = h('input', { id, type: 'range', min: 0, max: 1, step: .05, value: a[f.k] ?? .8 });
+  else if (f.t === 'number') c = h('input', { id, type: 'number', inputmode: 'numeric', value: a[f.k] ?? '' });
+  else c = h('input', { id, type: f.type || 'text', placeholder: f.ph, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', value: a[f.k] ?? '' });
+  const wrap = h('div', { class: 'fld' }, h('label', { for: id }, f.l), c);
+  let chips;
+  const renderChips = () => {
+    const all = st[f.list] || [], q = c.value.trim().toLowerCase();
+    const list = (q && !all.includes(c.value) ? all.filter(n => n.toLowerCase().includes(q)) : all).slice(0, 30);
+    chips.replaceChildren(...(all.length ? list.map(n => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(n === c.value), onclick: () => { c.value = n; c.dispatchEvent(new Event('input')) } }, n))
+      : [h('small', { class: 'hint' }, st.status === 'on' ? '목록이 비어 있어요. 이름을 직접 적으세요.' : 'OBS에 연결하면 여기서 이름을 골라 넣을 수 있어요.')]));
+  };
+  if (f.list) { chips = h('div', { class: 'chips' }); wrap.append(chips); renderChips() }
+  if (f.preview) wrap.append(h('div', { class: 'btns' }, h('button', { type: 'button', class: 'btn', onclick: () => run({ ...a, type: 'sound' }, null).catch(e => toast(e.message)) }, '미리 듣기')));
+  const upd = () => { a[f.k] = f.t === 'range' || f.t === 'number' ? Number(c.value) : c.value; if (chips) renderChips(); onChange(f) };
+  c.addEventListener('input', upd); if (f.t === 'select') c.addEventListener('change', upd);
+  return wrap;
+}
+function renderAction(box, a, onChange) {
+  box.replaceChildren();
+  if (a.type === 'multi') return renderSteps(box, a, onChange);
+  const d = A[a.type] || A.none;
+  for (const f of d.fields || []) box.append(fieldEl(f, a, onChange));
+  if (d.note) box.append(h('p', { class: 'hint' }, d.note));
+}
+function renderSteps(box, a, onChange) {
+  a.steps ||= [];
+  const redo = () => { renderSteps(box, a, onChange); onChange() };
+  const list = h('ol', { class: 'steps' }, a.steps.map((s, i) => {
+    const body = h('div'), sel = typeSelect(s.type, true);
+    sel.addEventListener('change', () => { a.steps[i] = { type: sel.value, ...(A[sel.value].init?.() || {}) }; redo() });
+    renderAction(body, s, onChange);
+    const mv = (j, n, lbl) => h('button', { type: 'button', class: 'ib', 'aria-label': lbl, disabled: j < 0 || j >= a.steps.length, onclick: () => { [a.steps[i], a.steps[j]] = [a.steps[j], a.steps[i]]; redo() } }, svgEl(n));
+    return h('li', { class: 'step' }, h('div', { class: 'stephd' }, h('span', { class: 'n' }, i + 1), sel, mv(i - 1, 'up', '위로'), mv(i + 1, 'down', '아래로'),
+      h('button', { type: 'button', class: 'ib', 'aria-label': `${i + 1}번째 단계 지우기`, onclick: () => { a.steps.splice(i, 1); redo() } }, svgEl('trash'))), body);
+  }));
+  box.replaceChildren(h('p', { class: 'hint' }, '위에서부터 차례로 실행해요. 사이에 ‘기다리기’를 넣을 수 있어요.'), list,
+    h('button', { type: 'button', class: 'btn', onclick: () => { a.steps.push({ type: 'obs_scene', scene: '' }); redo() } }, '단계 추가'));
+}
+function onField(f) {
+  const a = draft.action, d = A[a.type];
+  if (f && d.auto && ['scene', 'input', 'source', 'src', 'to'].includes(f.k)) {
+    const v = d.auto(a);
+    if (v && (!draft.label || draft.label === autoL)) { draft.label = autoL = v; eLabel.value = v }
+  }
+  if (f?.k === 'src' && !draft.img) { const sx = SFX[String(a.src).replace('builtin:', '')]; if (sx && (!draft.icon || Object.values(SFX).some(s => s.icon === draft.icon))) { draft.icon = sx.icon; renderIcons() } }
+  if (f?.k === 'to' && !draft.img && ['next', 'prev', 'folder'].includes(draft.icon)) { draft.icon = a.to === 'next' ? 'next' : a.to === 'prev' ? 'prev' : 'folder'; renderIcons() }
+  preview();
+}
+function preview() { $('#pv').innerHTML = `<div class="key pv" style="--c:${safeColor(draft.color)};--fg:${fgOf(draft.color)}">${keyHTML(draft, {})}</div>` }
+function renderIcons() {
+  $('#eIcons').replaceChildren(...Object.keys(ICONS).map(n => h('button', { type: 'button', class: 'ipick', 'aria-label': ICONS[n][0], title: ICONS[n][0], 'aria-pressed': String(!draft.img && draft.icon === n), onclick: () => { draft.icon = n; draft.img = undefined; eText.value = ''; renderIcons(); preview() } }, svgEl(n))));
+}
+function renderColors() {
+  const cur = safeColor(draft.color);
+  const pick = h('input', { type: 'color', 'aria-label': '다른 색 고르기', value: cur, oninput: e => { draft.color = e.target.value; preview() } });
+  $('#eColors').replaceChildren(...COLORS.map(c => h('button', { type: 'button', class: 'sw', style: `background:${c}`, 'aria-label': c, 'aria-pressed': String(c === cur), onclick: () => { draft.color = c; renderColors(); preview() } })), pick);
+}
+function openEditor(i) {
+  const k = keyAt(i);
+  edI = i; autoL = '';
+  draft = k ? JSON.parse(JSON.stringify(k)) : { id: uid(), label: '', icon: 'bolt', color: COLORS[0], action: { type: 'none' } };
+  $('#edT').textContent = k ? '키 편집' : '새 키 만들기';
+  $('#eClear').hidden = !k;
+  eLabel.value = draft.label; eType.value = draft.action.type; eText.value = ICONS[draft.icon] ? '' : String(draft.icon || '').replace(/^txt:/, '');
+  renderAction(eFields, draft.action, onField); renderIcons(); renderColors(); preview();
+  ed.showModal();
+}
+eLabel.addEventListener('input', () => { draft.label = eLabel.value; preview() });
+eType.addEventListener('change', () => {
+  const t = eType.value, d = A[t], prev = A[draft.action.type];
+  draft.action = { type: t, ...(d.init?.() || {}) };
+  if (!draft.img && (!draft.icon || draft.icon === prev?.icon || draft.icon === 'bolt')) { draft.icon = d.icon || 'bolt'; eText.value = '' }
+  if (!draft.label || draft.label === autoL) { draft.label = autoL = d.label || ''; eLabel.value = draft.label }
+  renderAction(eFields, draft.action, onField); renderIcons(); preview();
+});
+eText.addEventListener('input', () => { const v = eText.value.trim(); draft.icon = v ? 'txt:' + v : A[draft.action.type]?.icon || 'bolt'; if (v) draft.img = undefined; renderIcons(); preview() });
+$('#eImgB').onclick = () => $('#eImg').click();
+$('#eImgX').onclick = () => { draft.img = undefined; renderIcons(); preview() };
+$('#eImg').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { draft.img = await imgToData(f); renderIcons(); preview() } catch (err) { toast(err.message) }
+};
+async function imgToData(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(E('이미지를 읽지 못했어요')); i.src = url });
+    const S = 144, c = h('canvas', { width: S, height: S }), r = Math.max(S / im.naturalWidth, S / im.naturalHeight), w = im.naturalWidth * r, hh = im.naturalHeight * r;
+    c.getContext('2d').drawImage(im, (S - w) / 2, (S - hh) / 2, w, hh);
+    const d = c.toDataURL('image/webp', .85); return d.startsWith('data:image/webp') ? d : c.toDataURL('image/png');
+  } finally { URL.revokeObjectURL(url) }
+}
+$('#edF').addEventListener('submit', e => {
+  e.preventDefault();
+  snapshot(); draft.label = draft.label.trim(); draft.action = cleanAction(draft.action);
+  cfg.pages[page].keys[edI] = draft; save(); ed.close(); paint(); refreshItems();
+});
+$('#eClear').onclick = () => { snapshot(); cfg.pages[page].keys[edI] = null; save(); ed.close(); paint(); toast('키를 비웠어요', UNDO) };
+for (const d of [ed, sd]) {
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close() });
+}
+
+/* ---------- settings ---------- */
+const sel = (el, a, b) => { el.replaceChildren(...Array.from({ length: b - a + 1 }, (_, i) => h('option', { value: a + i }, a + i))) };
+sel($('#gCols'), 2, 8); sel($('#gRows'), 1, 6);
+function fillConn() {
+  const s = st.status, real = !cfg.demo;
+  $('#oDemo').checked = cfg.demo;
+  $('#oConn').textContent = real && (s === 'on' || s === 'connecting') ? '연결 끊기' : '연결';
+  const m = $('#oMsg');
+  m.textContent = cfg.demo ? '데모 모드예요. 가상의 OBS(장면 5개, 마이크, 자막 등)로 키를 눌러 볼 수 있어요. 실제 OBS를 쓰려면 주소를 적고 ‘연결’을 누르세요.'
+    : s === 'on' ? `연결됐어요. OBS ${st.ver} · 장면 ${st.scenes.length}개 · 오디오 ${st.audio.length}개`
+    : s === 'connecting' ? conn?.info || '연결하는 중이에요…' : s === 'error' ? conn?.info || '연결하지 못했어요.' : '연결되어 있지 않아요.';
+  m.dataset.s = cfg.demo ? 'demo' : s;
+}
+function fillSettings() {
+  $('#oHost').value = cfg.obs.host; $('#oPort').value = cfg.obs.port; $('#oPass').value = cfg.obs.password; $('#oAuto').checked = cfg.obs.auto;
+  $('#gCols').value = cfg.cols; $('#gRows').value = cfg.rows; $('#gHap').checked = cfg.haptics; $('#gRot').checked = cfg.rotate; $('#gWake').checked = cfg.wake;
+  $('#gWake').disabled = !('wakeLock' in navigator);
+  $('#httpsNote').hidden = location.protocol !== 'https:';
+  fillConn(); renderPages(); renderSounds();
+}
+function openSettings() { fillSettings(); sd.showModal() }
+function renderPages() {
+  $('#pList').replaceChildren(...cfg.pages.map((p, i) => {
+    const inp = h('input', { value: p.name, maxlength: 30, 'aria-label': `${i + 1}페이지 이름`, onchange: () => { p.name = inp.value.trim() || `페이지 ${i + 1}`; save(); renderPager() } });
+    return h('li', { class: 'prow' }, h('span', { class: 'n' }, i + 1), inp,
+      h('button', { type: 'button', class: 'ib', 'aria-label': `${i + 1}페이지로 가기`, onclick: () => { sd.close(); goPage(i) } }, svgEl('next')),
+      h('button', { type: 'button', class: 'ib', 'aria-label': `${i + 1}페이지 지우기`, disabled: cfg.pages.length < 2, onclick: () => { snapshot(); cfg.pages.splice(i, 1); page = clamp(page, 0, cfg.pages.length - 1); save(); renderPages(); renderGrid(); toast('페이지를 지웠어요', UNDO) } }, svgEl('trash')));
+  }));
+}
+function renderSounds() {
+  $('#sList').replaceChildren(...sounds.map(s => h('li', {}, h('span', {}, s.name),
+    h('button', { type: 'button', class: 'ib', 'aria-label': `${s.name} 들어 보기`, onclick: () => run({ type: 'sound', src: 'file:' + s.id, vol: .8 }, null).catch(e => toast(e.message)) }, svgEl('play')),
+    h('button', { type: 'button', class: 'ib', 'aria-label': `${s.name} 지우기`, onclick: async () => { sounds = sounds.filter(x => x !== s); URL.revokeObjectURL(s.url); try { await idb.del(s.id) } catch {} renderSounds() } }, svgEl('trash')))));
+  if (!soundsSaved) $('#sList').append(h('li', {}, h('span', { class: 'hint' }, '이 브라우저에서는 파일을 저장할 수 없어서, 새로 고치면 사라져요.')));
+}
+$('#setB').onclick = openSettings;
+$('#statB').onclick = openSettings;
+$('#oConn').onclick = () => {
+  if (!cfg.demo && (st.status === 'on' || st.status === 'connecting')) return conn.close();
+  cfg.obs = { host: $('#oHost').value.trim() || 'localhost', port: clamp(+$('#oPort').value || 4455, 1, 65535), password: $('#oPass').value, auto: $('#oAuto').checked };
+  cfg.demo = false; save(); startConn(true);
+};
+$('#oDemo').onchange = e => { cfg.demo = e.target.checked; save(); startConn() };
+$('#oAuto').onchange = e => { cfg.obs.auto = e.target.checked; save() };
+$('#gCols').onchange = e => { snapshot(); cfg.cols = +e.target.value; save(); renderGrid() };
+$('#gRows').onchange = e => { snapshot(); cfg.rows = +e.target.value; save(); renderGrid() };
+$('#gHap').onchange = e => { cfg.haptics = e.target.checked; save() };
+$('#gRot').onchange = e => { cfg.rotate = e.target.checked; save(); layout() };
+$('#gWake').onchange = e => { cfg.wake = e.target.checked; save(); cfg.wake ? wake() : (wl?.release(), wl = null) };
+$('#pAdd').onclick = () => { snapshot(); cfg.pages.push({ name: `페이지 ${cfg.pages.length + 1}`, keys: [] }); save(); renderPages(); renderPager() };
+function addPages(name, keys) {
+  if (st.status !== 'on') return toast('먼저 OBS에 연결하세요');
+  if (!keys.length) return toast('만들 키가 없어요');
+  snapshot();
+  const n = cfg.cols * cfg.rows, first = cfg.pages.length;
+  for (let i = 0; i < keys.length; i += n) cfg.pages.push({ name: keys.length > n ? `${name} ${i / n + 1}` : name, keys: keys.slice(i, i + n) });
+  save(); sd.close(); goPage(first); refreshItems(); toast(`‘${name}’ 페이지를 만들었어요`, UNDO);
+}
+$('#aScenes').onclick = () => addPages('장면', st.scenes.map(s => K(s, 'scene', '#2563eb', { type: 'obs_scene', scene: s })));
+$('#aAudio').onclick = () => addPages('오디오', [
+  ...st.audio.filter(n => !st.media.includes(n)).map(n => K(n, /input/.test(st.inputs.find(i => i.name === n)?.kind || '') ? 'mic' : 'volume', '#1f9d55', { type: 'obs_mute', input: n, mode: 'toggle' })),
+  ...st.media.map(n => K(n, 'music', '#d6337f', { type: 'obs_media', input: n })),
+]);
+$('#sFileB').onclick = () => $('#sFile').click();
+$('#sFile').onchange = async e => {
+  for (const f of [...e.target.files]) {
+    if (f.size > 20e6) { toast(`‘${f.name}’ 파일이 너무 커요 (20MB까지)`); continue }
+    const s = { id: uid(), name: f.name.replace(/\.[^.]+$/, '').slice(0, 40), blob: f };
+    try { await idb.put(s) } catch { soundsSaved = false }
+    s.url = URL.createObjectURL(f); sounds.push(s);
+  }
+  e.target.value = ''; renderSounds(); toast('효과음 파일을 올렸어요. 키 편집 → 효과음에서 고르세요.');
+};
+const exportText = () => JSON.stringify({ ...cfg, obs: { ...cfg.obs, password: '' } });
+$('#bCopy').onclick = () => copyText(exportText()).then(() => toast('설정을 복사했어요. 다른 기기의 ‘붙여 넣어서 가져오기’에 넣으세요.'), e => toast(e.message));
+$('#bSave').onclick = () => {
+  const d = new Date(), name = `streamdeck-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+  const a = h('a', { href: URL.createObjectURL(new Blob([exportText()], { type: 'application/json' })), download: name });
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1000);
+};
+function importCfg(text) {
+  let n; try { n = normalize(JSON.parse(text)) } catch (e) { return toast('가져오지 못했어요: ' + (e instanceof SyntaxError ? '형식이 올바르지 않아요' : e.message)) }
+  if (!n.obs.password) n.obs.password = cfg.obs.password;
+  snapshot(); cfg = n; page = 0; save(); sd.close(); renderGrid(); startConn(); toast('설정을 가져왔어요', UNDO);
+}
+$('#bFileB').onclick = () => $('#bFile').click();
+$('#bFile').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) importCfg(await f.text()) };
+$('#bApply').onclick = () => importCfg($('#bText').value);
+$('#bReset').onclick = () => { snapshot(); cfg = defaults(); page = 0; save(); sd.close(); renderGrid(); startConn(); toast('처음 상태로 되돌렸어요', UNDO) };
+
+/* ---------- small things ---------- */
+let toastT = 0;
+function toast(msg, act) {
+  const host = document.querySelector('dialog[open]') || document.body;
+  if (toastEl.parentNode !== host) host.append(toastEl);
+  toastEl.replaceChildren(...[h('span', {}, msg), act && h('button', { type: 'button', onclick: () => { toastEl.classList.remove('show'); act.fn() } }, act.label)].filter(Boolean));
+  toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), act ? 6000 : 3400);
+}
+let wl = null;
+async function wake() { if (!cfg.wake || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return; try { wl = await navigator.wakeLock.request('screen') } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wake(); conn?.retry() } });
+$('#prevP').onclick = () => goPage(page - 1);
+$('#nextP').onclick = () => goPage(page + 1);
+$('#dots').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) goPage(+b.dataset.p) });
+$('#editB').onclick = () => setEditing(true);
+$('#doneB').onclick = () => setEditing(false);
+const fsB = $('#fsB');
+if (!root.requestFullscreen) fsB.hidden = true;
+fsB.onclick = () => (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()).catch(() => toast('이 화면에서는 전체 화면을 쓸 수 없어요'));
+document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]') || e.target.closest?.('input,textarea,select')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); return undo() }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') goPage(page + 1);
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') goPage(page - 1);
+  else if (e.key === 'Escape' && editing) setEditing(false);
+  else if (/^[1-9]$/.test(e.key) && !editing && keyEls[+e.key - 1]) press(+e.key - 1, keyEls[+e.key - 1]);
+});
+document.querySelectorAll('[data-ico]').forEach(b => { b.innerHTML = svgOf(b.dataset.ico) });
+if (/^https?:$/.test(location.protocol) && window.top === window.self) document.head.append(h('link', { rel: 'manifest', href: 'manifest.webmanifest' }));
+const ro = new ResizeObserver(layout); ro.observe(stage);
+
+idb.all().then(list => { sounds = (list || []).map(s => ({ ...s, url: URL.createObjectURL(s.blob) })); if (sd.open) renderSounds() }, () => { soundsSaved = false });
+renderGrid(); startConn(); wake();
+if (firstRun) setTimeout(() => toast('데모 모드로 시작했어요. 실제 OBS는 오른쪽 위 연결 표시를 눌러 연결하세요.'), 400);
+}
+</script>
+</body>
+</html>
